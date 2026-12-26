@@ -136,6 +136,7 @@ dw_init() {
   dirty=$(git -C "$root" status --porcelain | head -n 1)
   for try in 1 2 3 4 5 6 7 8; do
     say "Chạy thử lần $try..."
+    DW_PROGRESS=true
     if dw_run_check "$root"; then
       dw_mark_passed "$root" "$(dw_check_key "$root" "$(dw_tree "$root")")"
       DONE=true

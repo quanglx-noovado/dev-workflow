@@ -101,7 +101,7 @@ dw_stop_child() { [ -n "$DW_CHILD" ] || return 0; kill -TERM -- "-$DW_CHILD" 2>/
 
 # Chạy check.sh của repo, có giới hạn giờ. Trả về 0 pass, 124 quá giờ, còn lại là fail. Log ở <state>/check.log.
 dw_run_check() { # root args...
-  local root=$1 st pid waited=0 limit="${DW_TIMEOUT:-1200}" rc
+  local root=$1 st pid waited=0 limit="${DW_TIMEOUT:-1200}" rc shown=0 steps
   shift
   st=$(dw_state "$root"); mkdir -p "$st"
   set -m
@@ -116,6 +116,14 @@ dw_run_check() { # root args...
       return 124
     fi
     sleep 1; waited=$((waited + 1))
+    if [ "${DW_PROGRESS:-false}" = true ]; then
+      steps=$(grep -cE '^== |: Pulling from ' "$st/check.log")
+      if [ "$steps" -gt "$shown" ]; then
+        grep -E '^== |: Pulling from ' "$st/check.log" | tail -n +$((shown + 1)) | sed -E 's/^== /  /; s/^.*: Pulling from (.*)/  Tải image \1/'
+        shown=$steps
+      fi
+      [ $((waited % 30)) -eq 0 ] && echo "  ... vẫn đang chạy (${waited}s)"
+    fi
   done
   wait "$pid"; rc=$?; DW_CHILD=""
   [ "$rc" -eq 124 ] && rc=1

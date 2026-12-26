@@ -39,6 +39,8 @@ dw_begin() {
       | COPYFILE_DISABLE=1 tar --null -T - -cf -
   ) | tar -xf - -C "$DW_SNAPSHOT" || dw_die "không chép được code."
   find "$DW_SNAPSHOT" \( -name .env -o -name '.env.local' -o -name '.env.*.local' \) -exec rm -f {} +
+  # localhost chỉ là IPv4: test hay dựng server ở 127.0.0.1 rồi gọi qua "localhost", có thêm ::1 thì lỗi trả về bị sai.
+  printf '127.0.0.1 localhost dw\n' >"$DW_SNAPSHOT/.dw-hosts"
   dw_network
 }
 
@@ -117,7 +119,7 @@ dw_run() {
   dw_image "$image"
   # shellcheck disable=SC2086
   docker run --rm --init --label "dev-workflow=$DW_ID" --network "$DW_ID" --entrypoint "" -u "$(id -u):$(id -g)" \
-    -v "$DW_SNAPSHOT:/work" -w /work -e HOME=/tmp ${DW_DOCKER_ARGS:-} \
+    --hostname dw -v "$DW_SNAPSHOT/.dw-hosts:/etc/hosts:ro" -v "$DW_SNAPSHOT:/work" -w /work -e HOME=/tmp ${DW_DOCKER_ARGS:-} \
     ${DW_MOUNTS[@]+"${DW_MOUNTS[@]}"} ${DW_ENV[@]+"${DW_ENV[@]}"} "$image" "$@"
 }
 
