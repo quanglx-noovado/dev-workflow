@@ -87,6 +87,16 @@ has "C3: chưa có check" "CHƯA ĐƯỢC KIỂM" "$(stop n1 false)"; is "C3: ch
 
 repo slow 'sleep 30'; guard w1 "$r" ls; echo b >"$r/a.go"
 has "C8: quá giờ" "quá giờ" "$(DW_TIMEOUT=2 stop w1 false)"
+has "quá giờ, nói chuyện tiếp vẫn nhắc" "CHƯA ĐƯỢC KIỂM" "$(DW_TIMEOUT=2 stop w1 false)"; is "quá giờ, code chưa đổi thì không check lại" 1 "$(runs slow)"
+echo c >"$r/a.go"; DW_TIMEOUT=2 stop w1 false >/dev/null; is "quá giờ, code đổi thì check lại" 2 "$(runs slow)"
+
+repo talk 'exit 1'; guard y1 "$r" ls; echo b >"$r/a.go"
+has "fail lần đầu thì chặn" "lần 1/3" "$(stop y1 false)"
+has "không sửa gì vẫn bị chặn" "lần 2/3" "$(stop y1 true)"; is "không sửa gì thì không chạy lại" 1 "$(runs talk)"
+out=$(stop y1 false); is "lượt nói chuyện sau thì cho dừng" null "$(echo "$out" | jq -r .decision)"; has "nhưng vẫn nhắc là fail" "VẪN FAIL" "$out"
+is "nói chuyện không chạy lại check" 1 "$(runs talk)"
+echo c >"$r/a.go"; has "sửa code thì check lại" "lần 1/3" "$(stop y1 false)"; is "sửa code thì chạy lại" 2 "$(runs talk)"
+printf 'exit 0\n' >"$DW_HOME/repos/acme__talk/check.sh"; is "check.sh đổi thì chạy lại, pass thì im" "" "$(stop y1 false)"
 
 repo plan 'exit 1'; guard x1 "$r" ls; echo b >"$r/a.go"; guard x2 "$r" ls
 is "phiên khác không bị bắt lỗi của phiên trước" "" "$(stop x2 false)"

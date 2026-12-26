@@ -39,15 +39,26 @@ for record in "$dir"/[0-9]*; do
   fi
   key=$(dw_check_key "$root" "$now")
   if dw_passed "$root" "$now"; then warnings "$root"; continue; fi
-  if [ "$(cat "$st/gave-up" 2>/dev/null)" = "$key" ]; then
-    note "dev-workflow: check của $root VẪN FAIL. Log: $st/check.log"; continue
+  # Code chưa đổi từ lần check hỏng trước thì không chạy lại, để nói chuyện không phải chờ check.
+  retry="Sửa môi trường xong thì chạy 'dw check' để thử lại. Log: $st/check.log"
+  if [ "$(cat "$st/timed-out" 2>/dev/null)" = "$key" ]; then
+    note "dev-workflow: lần check trước của $root quá giờ nên CODE CHƯA ĐƯỢC KIỂM. $retry"; continue
   fi
-  dw_run_check "$root"
-  case $? in
+  again=false
+  if [ "$(cat "$st/failed" 2>/dev/null)" = "$key" ]; then
+    if [ "$active" != true ] || [ "$(cat "$st/gave-up" 2>/dev/null)" = "$key" ]; then
+      note "dev-workflow: check của $root VẪN FAIL. $retry"; continue
+    fi
+    again=true
+  fi
+  if [ "$again" = true ]; then rc=1; else dw_run_check "$root"; rc=$?; fi
+  case $rc in
     0) dw_mark_passed "$root" "$key"; warnings "$root" ;;
-    124) note "dev-workflow: check của $root chạy quá giờ nên CODE CHƯA ĐƯỢC KIỂM. Log: $st/check.log" ;;
-    *) fails="$fails
-=== $root (log đầy đủ: $st/check.log)
+    124) printf '%s' "$key" >"$st/timed-out"
+      note "dev-workflow: check của $root chạy quá giờ nên CODE CHƯA ĐƯỢC KIỂM. Log: $st/check.log" ;;
+    *) printf '%s' "$key" >"$st/failed"
+      fails="$fails
+=== $root ($([ "$again" = true ] && printf "code chưa đổi từ lần trước, ")log đầy đủ: $st/check.log)
 $(tail -n 60 "$st/check.log" | tail -c 6000)
 "
        failed_keys="$failed_keys$st $key
