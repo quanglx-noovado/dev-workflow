@@ -42,6 +42,15 @@ dw_begin() {
   dw_network
 }
 
+# File đang sửa, file mới, và file trong các commit chưa có trên remote nào.
+dw_changed_files() {
+  ( cd "$DW_ROOT" || exit
+    { git -c core.quotePath=false diff --name-only HEAD 2>/dev/null
+      git -c core.quotePath=false ls-files --others --exclude-standard
+      git -c core.quotePath=false log --name-only --format= HEAD --not --remotes 2>/dev/null
+    } | sort -u | while IFS= read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done; true )
+}
+
 dw_image() { docker image inspect "$1" >/dev/null 2>&1 || docker pull "$1" || dw_die "không tải được image $1."; }
 
 # Biến môi trường cho test: dw_env APP_ENV=testing CACHE_STORE=array

@@ -57,6 +57,11 @@ git -C "$r" commit -qam x; stop p1 false >/dev/null; is "commit không đổi co
 echo c >"$r/new.go"; stop p1 false >/dev/null; is "file mới thì check lại" 2 "$(runs pass)"
 echo d >"$r/README.md"; stop p1 false >/dev/null; is "sửa tài liệu sau khi pass thì không check lại" 2 "$(runs pass)"
 
+repo warn 'echo "CẢNH BÁO: x KHÔNG được chạy"; exit 0'; guard g1 "$r" ls; echo b >"$r/a.go"
+has "pass kèm cảnh báo thì báo người dùng" "KHÔNG được chạy" "$(stop g1 false)"; is "cảnh báo chỉ hiện một lần" "" "$(stop g1 false)"
+echo c >"$r/a.go"; (cd "$r" && "$root/plugin/bin/dw" check >/dev/null)
+has "Claude tự chạy dw check trước thì vẫn báo người dùng" "KHÔNG được chạy" "$(stop g1 false)"
+
 repo docs 'exit 1'; guard d1 "$r" ls; echo hi >"$r/README.md"
 is "chỉ sửa tài liệu thì không check" "" "$(stop d1 false)"
 

@@ -68,6 +68,22 @@ dw_passed() { # root tree
   [ "${passed#*-}" = "${key#*-}" ] && ! dw_code_changed "$1" "${passed%%-*}" "$2"
 }
 
+# Ghi nhận pass, giữ lại các dòng "CẢNH BÁO:" mà check in ra để báo người dùng lúc Claude dừng.
+dw_mark_passed() { # root key
+  local st; st=$(dw_state "$1")
+  printf '%s' "$2" >"$st/passed"
+  grep '^CẢNH BÁO:' "$st/check.log" >"$st/warnings"
+  rm -f "$st/warnings-shown"
+}
+
+# In cảnh báo của lần pass gần nhất, mỗi lần pass chỉ in một lần.
+dw_take_warnings() {
+  local st; st=$(dw_state "$1")
+  [ -s "$st/warnings" ] && [ ! -f "$st/warnings-shown" ] || return 0
+  : >"$st/warnings-shown"
+  cat "$st/warnings"
+}
+
 # Ghi lại code lúc phiên bắt đầu đụng vào repo, để sau này biết phiên này có đổi gì không.
 dw_track() { # session dir
   local root file tree

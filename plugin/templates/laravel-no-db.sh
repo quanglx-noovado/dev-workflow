@@ -24,6 +24,7 @@ fi
 
 dw_env "CHECK_ROUTES=$CHECK_ROUTES"
 if [ -f "$KNOWN_FAILING" ]; then cp "$KNOWN_FAILING" "$DW_SNAPSHOT/.dw-known"; else : >"$DW_SNAPSHOT/.dw-known"; fi
+dw_changed_files | grep 'Test\.php$' >"$DW_SNAPSHOT/.dw-changed" || true
 cat >"$DW_SNAPSHOT/.dw-check.sh" <<'CHECK'
 # .env của bản chụp: lấy từ .env.example, cộng các biến code đọc mà không có giá trị mặc định (để rỗng).
 # Không có giá trị thật nào ở đây; biến đặt bằng dw_env vẫn được ưu tiên.
@@ -42,12 +43,17 @@ if [ "$CHECK_ROUTES" = true ]; then
 fi
 
 echo "== Test thuần (không khởi động Laravel)"
+grep -rlE --include='*Test.php' '^use PHPUnit.Framework.TestCase;' tests | sort | grep -vxFf .dw-known >/tmp/run
 bad=0; count=0
-for f in $(grep -rlE --include='*Test.php' '^use PHPUnit.Framework.TestCase;' tests | sort | grep -vxFf .dw-known); do
+for f in $(cat /tmp/run); do
   count=$((count + 1))
   php vendor/bin/phpunit --bootstrap vendor/autoload.php "$f" >/tmp/out 2>&1 || { bad=$((bad + 1)); echo "--- FAIL $f"; tail -n 40 /tmp/out; }
 done
 echo "Đã chạy $count file test, $bad file fail, bỏ qua $(grep -c . .dw-known) file hỏng từ trước. Các test khác không được chạy."
+grep -vxFf /tmp/run .dw-changed | while IFS= read -r f; do
+  if grep -qxF "$f" .dw-known; then why="đang nằm trong known-failing.txt"; else why="cần Laravel hoặc DB"; fi
+  echo "CẢNH BÁO: $f vừa đổi nhưng KHÔNG được chạy ($why)"
+done
 [ "$bad" -eq 0 ]
 CHECK
 dw_run "$PHP_IMAGE" sh .dw-check.sh

@@ -27,7 +27,7 @@ case "${1:-help}" in
     if [ "$rc" -ne 0 ]; then echo "dw: FAIL"; exit "$rc"; fi
     if [ $# -gt 0 ]; then echo "dw: PASS (chỉ chạy một phần, chưa tính là check xong)"; exit 0; fi
     # Chỉ ghi nhận khi code không đổi trong lúc check chạy.
-    [ "$(dw_check_key "$root" "$(dw_tree "$root")")" = "$key" ] && printf '%s' "$key" >"$st/passed"
+    [ "$(dw_check_key "$root" "$(dw_tree "$root")")" = "$key" ] && dw_mark_passed "$root" "$key"
     echo "dw: PASS" ;;
   selftest) shift; exec bash "$lib/selftest.sh" "$@" ;;
   clean) rm -rf "${DW_HOME:?}/state" "${DW_HOME:?}/tmp"; echo "dw: đã xoá trạng thái tạm, giữ nguyên cấu hình các repo." ;;

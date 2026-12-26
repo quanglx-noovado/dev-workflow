@@ -20,6 +20,8 @@ dir="$DW_HOME/state/sessions/$session"
 warn="" fails="" failed_keys=""
 note() { warn="${warn:+$warn
 }$1"; }
+warnings() { local w; w=$(dw_take_warnings "$1"); [ -z "$w" ] || note "dev-workflow: check của $1 pass, nhưng:
+$w"; }
 
 for record in "$dir"/[0-9]*; do
   [ -f "$record" ] || continue
@@ -36,13 +38,13 @@ for record in "$dir"/[0-9]*; do
     note "dev-workflow: $root chưa có check nên CODE CHƯA ĐƯỢC KIỂM. Gõ /dev-workflow:setup để tạo."; continue
   fi
   key=$(dw_check_key "$root" "$now")
-  dw_passed "$root" "$now" && continue
+  if dw_passed "$root" "$now"; then warnings "$root"; continue; fi
   if [ "$(cat "$st/gave-up" 2>/dev/null)" = "$key" ]; then
     note "dev-workflow: check của $root VẪN FAIL. Log: $st/check.log"; continue
   fi
   dw_run_check "$root"
   case $? in
-    0) printf '%s' "$key" >"$st/passed" ;;
+    0) dw_mark_passed "$root" "$key"; warnings "$root" ;;
     124) note "dev-workflow: check của $root chạy quá giờ nên CODE CHƯA ĐƯỢC KIỂM. Log: $st/check.log" ;;
     *) fails="$fails
 === $root (log đầy đủ: $st/check.log)
