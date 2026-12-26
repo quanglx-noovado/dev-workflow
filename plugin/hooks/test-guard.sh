@@ -22,9 +22,9 @@ if [ -n "$session" ] && [ -d "$dir" ]; then
   dw_track "$session" "$dir" || block "không ghi được vào $DW_HOME/state."
 fi
 
-OWNED="check.sh và phần cài đặt trong $DW_HOME là của người dùng. Ghi đề xuất vào check.sh.proposed rồi nhờ họ xem và tự áp dụng."
+OWNED="check.sh, known-failing.txt và phần cài đặt trong $DW_HOME là của người dùng. Ghi đề xuất vào check.sh.proposed rồi nhờ họ xem và tự áp dụng."
 if [ "$(field .tool_name)" != Bash ]; then
-  case "$target" in "$DW_HOME"/repos/*/check.sh | "$DW_HOME"/lib/* | "$DW_HOME"/bin/*) block "$OWNED" ;; esac
+  case "$target" in "$DW_HOME"/repos/*/check.sh | "$DW_HOME"/repos/*/known-failing.txt | "$DW_HOME"/lib/* | "$DW_HOME"/bin/*) block "$OWNED" ;; esac
   exit 0
 fi
 command=$(field .tool_input.command)
@@ -33,7 +33,7 @@ in_config=false
 case "$dir/" in "$DW_HOME"/*) in_config=true ;; esac
 case "$command" in *"$(basename "$DW_HOME")"* | *"dw path"* | *DW_HOME*) in_config=true ;; esac
 if [ "$in_config" = true ] && printf '%s' "$command" | tr '\n' ' ' | grep -Eq \
-  '(>|(^|[^[:alnum:]_.-])(mv|cp|ln|tee|rm|chmod|install|truncate|dd|perl|sed[[:space:]]+-[[:alpha:]]*i)[[:space:]])[^;&|]*check\.sh([^[:alnum:]_.-]|$)'; then
+  '(>|(^|[^[:alnum:]_.-])(mv|cp|ln|tee|rm|chmod|install|truncate|dd|perl|sed[[:space:]]+-[[:alpha:]]*i)[[:space:]])[^;&|]*(check\.sh|known-failing\.txt)([^[:alnum:]_.-]|$)'; then
   block "$OWNED"
 fi
 found=$(printf '%s' "$command" | perl "$here/find-test.pl")

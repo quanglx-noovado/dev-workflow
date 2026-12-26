@@ -28,4 +28,4 @@ Kết quả là hai file nằm **ngoài** repo, trong thư mục mà `dw path` i
    cd "<đường dẫn dw path>" && mv check.sh.proposed check.sh
    ```
    Hook và quyền chặn bạn tự sửa `check.sh`; đừng lách.
-8. Khi người dùng đã áp dụng, chạy `dw check`. Fail vì thiếu cấu hình thì đề xuất bản `check.sh.proposed` mới. Fail vì test vốn đã hỏng thì báo danh sách test hỏng, không tự sửa.
+8. Khi người dùng đã áp dụng, chạy `dw check`. Fail vì thiếu cấu hình thì đề xuất bản `check.sh.proposed` mới. Fail vì test vốn đã hỏng (không phải do thay đổi chưa commit) thì báo danh sách, không tự sửa. Người dùng đồng ý bỏ qua thì đề nghị họ ghi các file đó vào `known-failing.txt` cạnh `check.sh` (mẫu `laravel-no-db.sh` đọc file này).

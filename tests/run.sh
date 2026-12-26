@@ -40,6 +40,8 @@ has "Stop thiếu jq thì cảnh báo" "CHƯA ĐƯỢC KIỂM" "$(echo '{}' | PA
 repo own 'exit 0'
 edit s1 "$DW_HOME/repos/acme__own/check.sh"; is "sửa check.sh" 2 $?
 edit s1 "$DW_HOME/repos/acme__own/check.sh.proposed"; is "viết đề xuất" 0 $?
+edit s1 "$DW_HOME/repos/acme__own/known-failing.txt"; is "sửa known-failing" 2 $?
+guard s1 "$r" "echo x >> $DW_HOME/repos/acme__own/known-failing.txt"; is "ghi thêm known-failing" 2 $?
 guard s1 "$r" "mv $DW_HOME/repos/acme__own/check.sh.proposed $DW_HOME/repos/acme__own/check.sh"; is "mv đè check.sh" 2 $?
 guard s1 "$r" "echo 'exit 0' > \"\$(dw path)/check.sh\""; is "ghi đè check.sh" 2 $?
 guard s1 "$r" "cat \"\$(dw path)/check.sh\""; is "đọc check.sh" 0 $?
@@ -100,7 +102,7 @@ echo '{"model":"opus","permissions":{"allow":["Bash(ls)"],"deny":["Read(./x)"]}}
 PATH="$PATH" ./install.sh --yes >/dev/null; ./install.sh --yes >/dev/null
 s="$HOME/.claude/settings.json"
 is "install giữ cấu hình cũ" 'opus Bash(ls) true' "$(jq -r '[.model, .permissions.allow[0], (.permissions.deny | index("Read(./x)") != null)] | join(" ")' "$s")"
-is "install chạy hai lần không lặp quyền" true "$(jq '.permissions.deny | length == (unique | length) and length == 6' "$s")"
+is "install chạy hai lần không lặp quyền" true "$(jq '.permissions.deny | length == (unique | length) and length == 7' "$s")"
 
 echo; echo "Bảng lệnh: $n. Đúng: $ok. Sai: $bad."
 [ "$bad" -eq 0 ]

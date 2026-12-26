@@ -8,6 +8,8 @@ set -euo pipefail
 . "${DW_HOME:-$HOME/.dev-workflow}/lib/isolated.sh"
 
 PHP_IMAGE="my-app-php:latest"   # image có đủ PHP extension của repo
+CHECK_ROUTES=true               # false nếu app không nạp được route khi thiếu DB hay cấu hình thật
+KNOWN_FAILING="$(dirname "$0")/known-failing.txt"   # test hỏng từ trước, mỗi dòng một đường dẫn, được bỏ qua
 
 dw_begin
 dw_mount vendor
@@ -20,6 +22,8 @@ if [ $# -gt 0 ]; then
   exit
 fi
 
+dw_env "CHECK_ROUTES=$CHECK_ROUTES"
+if [ -f "$KNOWN_FAILING" ]; then cp "$KNOWN_FAILING" "$DW_SNAPSHOT/.dw-known"; else : >"$DW_SNAPSHOT/.dw-known"; fi
 cat >"$DW_SNAPSHOT/.dw-check.sh" <<'CHECK'
 # .env của bản chụp: lấy từ .env.example, cộng các biến code đọc mà không có giá trị mặc định (để rỗng).
 # Không có giá trị thật nào ở đây; biến đặt bằng dw_env vẫn được ưu tiên.
@@ -32,16 +36,18 @@ echo "== Cú pháp"
 find . \( -path ./vendor -o -path ./node_modules -o -path ./storage \) -prune -o -name '*.php' ! -name '*.blade.php' -print0 \
   | xargs -0 -r -n 1 -P 8 sh -c 'out=$(php -l "$1" 2>&1) || { echo "$out"; exit 1; }' _ || exit 1
 
-echo "== App khởi động, nạp route"
-php artisan route:list >/tmp/routes 2>&1 || { grep -v '^#[0-9]' /tmp/routes | cut -c 1-400 | tail -n 25; exit 1; }
+if [ "$CHECK_ROUTES" = true ]; then
+  echo "== App khởi động, nạp route"
+  php artisan route:list >/tmp/routes 2>&1 || { grep -v '^#[0-9]' /tmp/routes | cut -c 1-400 | tail -n 25; exit 1; }
+fi
 
 echo "== Test thuần (không khởi động Laravel)"
 bad=0; count=0
-for f in $(grep -rlE --include='*Test.php' '^use PHPUnit.Framework.TestCase;' tests | sort); do
+for f in $(grep -rlE --include='*Test.php' '^use PHPUnit.Framework.TestCase;' tests | sort | grep -vxFf .dw-known); do
   count=$((count + 1))
   php vendor/bin/phpunit --bootstrap vendor/autoload.php "$f" >/tmp/out 2>&1 || { bad=$((bad + 1)); echo "--- FAIL $f"; tail -n 40 /tmp/out; }
 done
-echo "Đã chạy $count file test, $bad file fail. Các test khác không được chạy."
+echo "Đã chạy $count file test, $bad file fail, bỏ qua $(grep -c . .dw-known) file hỏng từ trước. Các test khác không được chạy."
 [ "$bad" -eq 0 ]
 CHECK
 dw_run "$PHP_IMAGE" sh .dw-check.sh

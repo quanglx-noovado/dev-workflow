@@ -5,7 +5,8 @@
       "Read(//**/.env.local)",
       "Edit(~/.dev-workflow/lib/**)",
       "Edit(~/.dev-workflow/bin/**)",
-      "Edit(~/.dev-workflow/repos/*/check.sh)"
+      "Edit(~/.dev-workflow/repos/*/check.sh)",
+      "Edit(~/.dev-workflow/repos/*/known-failing.txt)"
     ],
     "ask": [
       "Bash(git push *)",
