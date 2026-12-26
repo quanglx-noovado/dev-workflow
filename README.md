@@ -6,6 +6,8 @@ A Claude Code workflow that works across many repos. It does three things:
 - **Tests run through `dw check` cannot reach a shared database.** They run in containers with no route to the outside and never see your `.env`.
 - **Nothing is added to your project repos.** All configuration lives in `~/.dev-workflow/` on your machine.
 
+Why it works this way, the rules it keeps and what it deliberately does not do: [docs/design.md](docs/design.md).
+
 ## Install (once per machine)
 
 Requirements: Docker, git, jq, perl (macOS ships with perl).
