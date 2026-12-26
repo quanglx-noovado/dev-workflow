@@ -1,0 +1,39 @@
+#!/bin/bash
+# Check nhẹ cho repo Laravel dùng chung DB với service khác: không dựng DB, nên không bao giờ cũ theo schema.
+# Kiểm: cú pháp PHP, app khởi động và nạp được mọi route, test thuần (use PHPUnit\Framework\TestCase).
+# Test thuần chỉ là đoán theo lớp cha: test nào vẫn tự nối DB thì sẽ fail, vì ở đây không có DB nào.
+# KHÔNG kiểm: query, tên cột, dữ liệu. Những phần đó thử trên môi trường develop.
+# Chạy một phần: dw check -- tests/Unit/PriceTest.php
+set -euo pipefail
+. "${DW_HOME:-$HOME/.dev-workflow}/lib/isolated.sh"
+
+PHP_IMAGE="my-app-php:latest"   # image có đủ PHP extension của repo
+
+dw_begin
+dw_mount vendor
+dw_env APP_ENV=testing APP_KEY="base64:$(head -c 32 /dev/urandom | base64)" LOG_CHANNEL=stderr \
+  CACHE_DRIVER=array CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync MAIL_MAILER=array
+# Biến mà app đòi mới khởi động được thì thêm giá trị giả ở đây, ví dụ: dw_env MINIO_ENDPOINT=http://minio.invalid
+
+if [ $# -gt 0 ]; then
+  dw_run "$PHP_IMAGE" php vendor/bin/phpunit --bootstrap vendor/autoload.php "$@"
+  exit
+fi
+
+dw_run "$PHP_IMAGE" sh -c '
+  echo "== Cú pháp"
+  find . \( -path ./vendor -o -path ./node_modules -o -path ./storage \) -prune -o -name "*.php" ! -name "*.blade.php" -print0 \
+    | xargs -0 -r -n 1 -P 8 sh -c '\''out=$(php -l "$1" 2>&1) || { echo "$out"; exit 1; }'\'' _ || exit 1
+
+  echo "== App khởi động, nạp route"
+  php artisan route:list >/tmp/routes 2>&1 || { tail -n 40 /tmp/routes; exit 1; }
+
+  echo "== Test thuần (không khởi động Laravel)"
+  bad=0; count=0
+  for f in $(grep -rlE --include="*Test.php" "^use PHPUnit.Framework.TestCase;" tests | sort); do
+    count=$((count + 1))
+    php vendor/bin/phpunit --bootstrap vendor/autoload.php "$f" >/tmp/out 2>&1 || { bad=$((bad + 1)); echo "--- FAIL $f"; tail -n 40 /tmp/out; }
+  done
+  echo "Đã chạy $count file test, $bad file fail. Các test khác không được chạy."
+  [ "$bad" -eq 0 ]
+'

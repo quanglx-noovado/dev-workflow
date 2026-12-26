@@ -32,6 +32,15 @@ Khởi động lại Claude Code. Cập nhật: `git pull`, chạy lại `./inst
 
 Tự chạy ở terminal: `~/.dev-workflow/bin/dw check`, hoặc `dw check -- --filter=OrderTest` để chạy một phần.
 
+## Hai kiểu check cho Laravel
+
+| Mẫu | Dùng khi | Kiểm được |
+|---|---|---|
+| `laravel.sh` | Repo tự tạo được mọi bảng bằng migration của nó | Tất cả, kể cả query, trên DB tạm |
+| `laravel-no-db.sh` | Nhiều service dùng chung DB | Cú pháp, khởi động app, route, test thuần. **Không** kiểm query và cột: thử trên develop |
+
+DB dùng chung thì bản sao schema ở máy sẽ cũ dần, nên mẫu thứ hai cố ý không dựng DB.
+
 ## Có gì bên trong
 
 | File | Việc |

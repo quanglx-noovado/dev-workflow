@@ -28,6 +28,12 @@ Chỉ hỏi khi nghiệp vụ mơ hồ hoặc việc khó đảo ngược. Đi�
 - Repo chưa có check: vẫn làm, nhưng nói rõ là **chưa kiểm gì** và gợi ý `/dev-workflow:setup`.
 - Refactor hoặc bug mà check đã fail từ trước: báo người dùng trước khi sửa.
 
+## Repo dùng chung DB (check không dựng DB)
+Mở `check.sh` trong thư mục `dw path` để biết check có dựng DB không. Nếu không:
+- Tách logic nghiệp vụ khỏi phần truy vấn, rồi test logic bằng `PHPUnit\Framework\TestCase` với dữ liệu giả. Chỉ tách trong phần code đang làm, không refactor lan ra.
+- Đừng viết test mới cần DB rồi coi như đã kiểm: check không chạy chúng.
+- Đổi query, cột hay migration thì đối chiếu tên cột với model và migration, rồi ghi ở phần kết thúc: **"Chưa kiểm, cần thử trên develop"**, kèm các bước thử cụ thể và kết quả mong đợi.
+
 ## Spec (chỉ cho việc rủi ro)
 Một file `spec-<việc>.md` trong thư mục `dw path`, tối đa khoảng một trang: vì sao, quy tắc nghiệp vụ, các trường hợp kể cả lúc hỏng (gọi trùng, gọi đồng thời, bên thứ ba chết, rollback), tiêu chí nghiệm thu, cách rollback. Viết để người không đọc code cũng duyệt được. Chưa được duyệt thì chưa code.
 
