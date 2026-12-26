@@ -5,6 +5,11 @@ description: Nhận một task code và chọn cách làm vừa đủ theo loạ
 
 # Làm một task
 
+**Trước khi sửa code, xem code ở máy có cũ không:** chạy `git fetch origin`, rồi đếm commit còn thiếu so với nhánh chính của team (`develop` nếu có, không thì `main` hoặc `master`): `git rev-list --count HEAD..origin/<nhánh>`.
+- Thiếu commit: xem chúng có đụng tới phần sắp làm không (`git log --oneline HEAD..origin/<nhánh> -- <thư mục>`). Có đụng, hoặc thiếu trên 50 commit thì **dừng lại báo người dùng**, đề nghị cập nhật trước. Ít và không liên quan thì nói một câu rồi làm tiếp.
+- Không tự pull, rebase, merge hay stash. Không fetch được thì nói rõ là chưa kiểm được rồi làm tiếp.
+- Việc chỉ đọc (điều tra) thì chỉ cần nêu con số trong báo cáo.
+
 Đọc `notes.md` trong thư mục `dw path` nếu có. Nói một câu: đây là loại việc gì, sẽ đi đường nào. Rồi làm luôn.
 
 | Loại | Đường đi |
