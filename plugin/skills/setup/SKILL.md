@@ -1,34 +1,36 @@
 ---
 name: setup
-description: Tạo check cách ly cho repo hiện tại để Claude tự kiểm code mà không chạm DB dùng chung. Dùng khi người dùng gõ "/setup", "setup repo này", hoặc khi repo chưa có check.
+description: Create an isolated check for the current repo so Claude can verify code without touching a shared database. Use when the user types "/setup", asks to set up this repo, or when dw init cannot handle it.
 ---
 
-# Setup một repo
+# Set up a repo
 
-**Repo Laravel, Go hay Node: dừng ở đây**, bảo người dùng chạy `dw init` ở terminal (hoặc `~/.dev-workflow/bin/dw init`). Lệnh đó tự chọn image, chạy thử và chỉnh check. Bạn không chạy hộ được.
-Chỉ làm các bước dưới khi repo thuộc loại khác, `dw init` không xong, hoặc người dùng cần check đặc biệt (nhiều DB, bước kiểm riêng).
+Reply in the user's language.
 
-Kết quả là hai file nằm **ngoài** repo, trong thư mục mà `dw path` in ra. Không thêm hay sửa file nào trong repo.
+**Laravel, Go or Node repo: stop here** and ask the user to run `dw init` in a terminal (or `~/.dev-workflow/bin/dw init`). It picks the image, runs the check and adjusts it. You cannot run it for them.
+Follow the steps below only for another kind of repo, when `dw init` could not finish, or when the user needs a special check (several databases, extra steps).
 
-1. **Kiểm máy.** Nếu `~/.dev-workflow/lib/isolated.sh` chưa có, bảo người dùng chạy `./install.sh` trong repo dev-workflow rồi dừng.
-2. **Đọc repo.** Tìm: ngôn ngữ và phiên bản, lệnh test, image dev trong `docker-compose*.yml` hoặc `Dockerfile`, loại DB, Redis, tên biến môi trường DB (đọc `.env.example` và file config, **không** đọc `.env`).
-3. **Tìm chỗ nguy hiểm.** Grep `RefreshDatabase`, `DatabaseMigrations`, `DatabaseTruncation`, `TRUNCATE`, `migrate:fresh`, `db:wipe`, và host DB ghi cứng trong test hay `phpunit.xml`. Ghi lại để báo người dùng.
-4. **Chọn có dựng DB tạm hay không.** Chỉ dựng khi repo **tự tạo được mọi bảng nó dùng** bằng migration của chính nó.
-   Bảng do service khác tạo, nhiều service dùng chung DB, hoặc migration không chạy được từ DB trống: **không dựng DB**, chọn mẫu check nhẹ. Đừng nạp file dump schema cũ trong repo và đừng dump từ DB dùng chung: bản sao sẽ lệch dần, check fail vì schema chứ không phải vì code.
-5. **Viết `check.sh.proposed`** vào thư mục của `dw path`, dựa trên mẫu gần nhất:
-   - Laravel tự quản lý DB: `${CLAUDE_PLUGIN_ROOT}/templates/laravel.sh`
-   - Laravel dùng chung DB: `${CLAUDE_PLUGIN_ROOT}/templates/laravel-no-db.sh`
+The result is two files **outside** the repo, in the folder printed by `dw path`. Never add or change a file in the repo.
+
+1. **Check the machine.** If `~/.dev-workflow/lib/isolated.sh` is missing, ask the user to run `./install.sh` in the dev-workflow repo, then stop.
+2. **Read the repo.** Find the language and version, the test command, the dev image in `docker-compose*.yml` or `Dockerfile`, the DB type, Redis, and the names of the DB variables (read `.env.example` and the config files, **not** `.env`).
+3. **Find the dangers.** Grep for `RefreshDatabase`, `DatabaseMigrations`, `DatabaseTruncation`, `TRUNCATE`, `migrate:fresh`, `db:wipe`, and DB hosts hard-coded in tests or `phpunit.xml`. Note them for the user.
+4. **Decide whether to create a throwaway DB.** Only when the repo **can create every table it uses** with its own migrations.
+   If another service creates tables, several services share the DB, or the migrations cannot run on an empty DB: **no DB**, use the light template. Do not load old schema dumps from the repo and do not dump the shared DB: a copy drifts, and the check then fails because of the schema instead of the code.
+5. **Write `check.sh.proposed`** in the `dw path` folder, based on the closest template:
+   - Laravel that owns its DB: `${CLAUDE_PLUGIN_ROOT}/templates/laravel.sh`
+   - Laravel on a shared DB: `${CLAUDE_PLUGIN_ROOT}/templates/laravel-no-db.sh`
    - Go: `${CLAUDE_PLUGIN_ROOT}/templates/go.sh`
    - Node, frontend: `${CLAUDE_PLUGIN_ROOT}/templates/node.sh`
-   - Loại khác: viết theo cùng khung `dw_begin` → `dw_db` nếu cần → `dw_run`.
+   - Anything else: same frame, `dw_begin` → `dw_db` if needed → `dw_run`.
 
-   Image: ưu tiên image dev đang có trên máy người dùng. Không xem được Docker thì hỏi họ kết quả `docker images`, đừng lấy đại image deploy trong `Dockerfile` vì có thể cần quyền registry.
-   Mọi test phải chạy qua `dw_run`. Không gọi test trực tiếp trên máy, không dùng `docker compose exec`, không mount `.env`.
-   Repo dùng tên biến DB khác thì thêm bằng `dw_env`, giá trị trỏ tới host `db`, database `app_test`, user và mật khẩu `dw`.
-6. **Viết `notes.md`** cùng chỗ, tối đa 30 dòng: chỉ những điều không đọc ra được từ code. Check nhẹ thì ghi rõ một dòng: check không kiểm query và cột. Chưa có gì thì bỏ qua file này.
-7. **Bàn giao.** Nói ngắn gọn: check chạy gì, **không** kiểm gì, dùng image nào, chỗ nguy hiểm đã thấy ở bước 3. Rồi đưa lệnh để người dùng tự chạy sau khi đọc file:
+   Image: prefer a dev image already on the user's machine. If you cannot use Docker, ask for the output of `docker images`. Do not assume the deploy image in the `Dockerfile`: it may need registry access.
+   Every test goes through `dw_run`. Never run tests on the host, never use `docker compose exec`, never mount `.env`.
+   If the repo uses other DB variable names, set them with `dw_env`: host `db`, database `app_test`, user and password `dw`.
+6. **Write `notes.md`** in the same folder, 30 lines at most: only what the code does not tell. For a light check, add one line saying that queries and columns are not checked. Skip the file if there is nothing to write.
+7. **Hand over.** Say briefly what the check runs, what it does **not** check, which image it uses, and the dangers from step 3. Then give the command for the user to run after reading the file:
    ```bash
-   cd "<đường dẫn dw path>" && mv check.sh.proposed check.sh
+   cd "<dw path folder>" && mv check.sh.proposed check.sh
    ```
-   Hook và quyền chặn bạn tự sửa `check.sh`; đừng lách.
-8. Khi người dùng đã áp dụng, chạy `dw check`. Fail vì thiếu cấu hình thì đề xuất bản `check.sh.proposed` mới. Fail vì test vốn đã hỏng (không phải do thay đổi chưa commit) thì báo danh sách, không tự sửa. Người dùng đồng ý bỏ qua thì đề nghị họ ghi các file đó vào `known-failing.txt` cạnh `check.sh` (mẫu `laravel-no-db.sh` đọc file này).
+   A hook and the permissions stop you from editing `check.sh`. Do not work around them.
+8. Once the user has applied it, run `dw check`. If it fails for lack of configuration, propose a new `check.sh.proposed`. If tests were already broken (not caused by uncommitted changes), list them and do not fix them. If the user agrees to skip them, ask them to add those files to `known-failing.txt` next to `check.sh` (read by `laravel-no-db.sh` and `go.sh`).

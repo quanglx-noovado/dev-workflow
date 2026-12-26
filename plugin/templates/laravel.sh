@@ -1,15 +1,15 @@
 #!/bin/bash
-# Check của repo Laravel. Tham số (nếu có) được chuyển cho php artisan test: dw check -- --filter=OrderTest
+# Check for a Laravel repo. Arguments, if any, go to php artisan test: dw check -- --filter=OrderTest
 set -euo pipefail
 . "${DW_HOME:-$HOME/.dev-workflow}/lib/isolated.sh"
 
-PHP_IMAGE="my-app-php:latest"   # image có đủ PHP extension của repo, thường là image dev của docker compose
+PHP_IMAGE="my-app-php:latest"   # an image with every PHP extension the repo needs, usually the docker compose dev image
 
 dw_begin
 dw_mount vendor
 dw_db mysql mysql:8.4
 # dw_redis redis:7-alpine
-# Migration không chạy được từ đầu thì nạp schema (chỉ cấu trúc, không dữ liệu) và bỏ lệnh migrate bên dưới:
+# If the migrations cannot run from scratch, load a schema (structure only, no data) and remove the migrate command below:
 # dw_sql "$(dirname "$0")/schema.sql"
 dw_env APP_ENV=testing APP_KEY="base64:$(head -c 32 /dev/urandom | base64)" DB_CONNECTION=mysql \
   CACHE_DRIVER=array CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync MAIL_MAILER=array

@@ -44,7 +44,7 @@ block	find . -name phpunit.xml -execdir vendor/bin/phpunit ;
 allow	dw check
 allow	dw check -- --filter=OrderTest
 allow	dw check 2>&1 | tail -50
-allow	git commit -m "fix: php artisan test xoá DB"
+allow	git commit -m "fix: php artisan test wiped the DB"
 allow	git commit -m "update docker config; go test ./..."
 allow	grep -rn "phpunit" composer.json
 allow	rg 'artisan test' .
@@ -64,8 +64,8 @@ allow	ls tests/Feature
 allow	vendor/bin/phpunit --version
 allow	pip install pytest
 allow	git diff -- tests/ | head
-allow	echo "chạy go test sau"
+allow	echo "run go test later"
 allow	make build
 block	dw init
 block	cd api && ~/.dev-workflow/bin/dw init --yes
-allow	git commit -m "dw init xong"
+allow	git commit -m "run dw init"

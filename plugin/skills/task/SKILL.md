@@ -1,51 +1,53 @@
 ---
 name: task
-description: Nhận một task code và chọn cách làm vừa đủ theo loại và mức rủi ro. Dùng khi người dùng gõ "/task", hoặc giao feature, bug, refactor, điều tra, tài liệu và muốn làm theo quy trình.
+description: Take a coding task and choose just enough process for its type and risk. Use when the user types "/task", or hands over a feature, bug, refactor, investigation or documentation task and wants it done with the workflow.
 ---
 
-# Làm một task
+# Do a task
 
-**Trước khi sửa code, xem code ở máy có cũ không:** chạy `git fetch origin`, rồi đếm commit còn thiếu so với nhánh chính của team (`develop` nếu có, không thì `main` hoặc `master`): `git rev-list --count HEAD..origin/<nhánh>`.
-- Thiếu commit: xem chúng có đụng tới phần sắp làm không (`git log --oneline HEAD..origin/<nhánh> -- <thư mục>`). Có đụng, hoặc thiếu trên 50 commit thì **dừng lại báo người dùng**, đề nghị cập nhật trước. Ít và không liên quan thì nói một câu rồi làm tiếp.
-- Không tự pull, rebase, merge hay stash. Không fetch được thì nói rõ là chưa kiểm được rồi làm tiếp.
-- Việc chỉ đọc (điều tra) thì chỉ cần nêu con số trong báo cáo.
+Reply in the user's language, and write specs in it too.
 
-Đọc `notes.md` trong thư mục `dw path` nếu có. Nói một câu: đây là loại việc gì, sẽ đi đường nào. Rồi làm luôn.
+**Before changing code, check that the local code is current:** run `git fetch origin`, then count the commits missing from the team's main branch (`develop` if it exists, otherwise `main` or `master`): `git rev-list --count HEAD..origin/<branch>`.
+- Commits missing: see whether they touch the area you are about to change (`git log --oneline HEAD..origin/<branch> -- <folder>`). If they do, or if more than 50 are missing, **stop and tell the user** to update first. If there are few and they are unrelated, say so in one sentence and go on.
+- Never pull, rebase, merge or stash on your own. If the fetch fails, say that you could not check, then go on.
+- For read-only work (investigation), just mention the number in the report.
 
-| Loại | Đường đi |
+Read `notes.md` in the `dw path` folder if it exists. Say in one sentence what kind of task this is and which path you will take. Then start.
+
+| Type | Path |
 |---|---|
-| Sửa nhỏ | Làm → check |
-| Bug | Viết test tái hiện lỗi, thấy nó fail → sửa → check |
-| Feature thường | Nêu hướng làm trong vài câu → làm kèm test → check |
-| **Việc rủi ro** | Hỏi nghiệp vụ → spec, **chờ duyệt** → làm → check → review |
-| Refactor | Check pass trước → sửa → check, không đổi test |
-| Điều tra | Chỉ đọc. Báo cáo kèm bằng chứng (file:dòng, log), nói rõ chỗ nào là suy đoán |
-| Viết tài liệu | Viết → đối chiếu từng ý với code |
+| Small change | Do it → check |
+| Bug | Write a test that reproduces it, see it fail → fix → check |
+| Ordinary feature | Outline the approach in a few sentences → build it with tests → check |
+| **Risky work** | Ask about the business rules → spec, **wait for approval** → build → check → review |
+| Refactor | Check passes first → change → check, tests untouched |
+| Investigation | Read only. Report with evidence (file:line, logs) and mark what is a guess |
+| Documentation | Write → verify every statement against the code |
 
-**Việc rủi ro** là việc đụng tới: tiền, đăng nhập và phân quyền, migration hoặc sửa dữ liệu, hợp đồng API giữa các service. Đang làm việc nhỏ mà phát hiện có đụng thì dừng và chuyển sang đường này.
+**Risky work** touches money, login and permissions, migrations or data changes, or API contracts between services. If a small change turns out to touch one of these, stop and switch to this path.
 
-## Khi nào hỏi
-Chỉ hỏi khi nghiệp vụ mơ hồ hoặc việc khó đảo ngược. Điều đọc được từ code thì tự đọc. Gom câu hỏi một lượt, mỗi câu kèm đề xuất.
+## When to ask
+Ask only when the business rules are unclear or the step is hard to undo. Look up what the code can tell you. Ask everything at once, with a proposal for each question.
 
 ## Check
-- Chạy `dw check`. Chỉ một phần test: `dw check -- <tham số>`. Không chạy test bằng cách khác. Check có thể lâu nên đặt timeout của Bash là 600000.
-- Fail thì tìm nguyên nhân gốc. Không sửa, bỏ qua hay xoá test cũ để cho pass; test cũ sai thì giải thích và hỏi.
-- Có `known-failing.txt` trong thư mục `dw path` thì các test trong đó đang bị bỏ qua. Không tự thêm vào file này để check pass. Sửa đúng phần code mà chúng kiểm thì nói với người dùng và đề nghị sửa test đó.
-- Check in `CẢNH BÁO: ... KHÔNG được chạy` thì test đó chưa kiểm gì cả. Viết lại thành test thuần nếu được; không được thì nói rõ ở phần kết thúc.
-- Repo chưa có check: vẫn làm, nhưng nói rõ là **chưa kiểm gì** và nhờ người dùng chạy `dw init` ở terminal.
-- Refactor hoặc bug mà check đã fail từ trước: báo người dùng trước khi sửa.
+- Run `dw check`. For some of the tests: `dw check -- <args>`. Never run tests any other way. A check can take a while, so set the Bash timeout to 600000.
+- On failure, find the root cause. Do not edit, skip or delete existing tests to make it pass. If an old test is wrong, explain why and ask.
+- Tests listed in `known-failing.txt` in the `dw path` folder are being skipped. Never add to that file to get a pass. If you change the code they cover, tell the user and offer to fix those tests.
+- If the check prints `WARNING: ... was NOT run`, that test proved nothing. Rewrite it as a plain test if possible; otherwise say so at the end.
+- No check in the repo: do the work, but say clearly that **nothing was checked**, and ask the user to run `dw init` in a terminal.
+- Refactor or bug where the check already fails: tell the user before changing anything.
 
-## Repo dùng chung DB (check không dựng DB)
-Mở `check.sh` trong thư mục `dw path` để biết check có dựng DB không. Nếu không:
-- Tách logic nghiệp vụ khỏi phần truy vấn, rồi test logic bằng `PHPUnit\Framework\TestCase` với dữ liệu giả. Chỉ tách trong phần code đang làm, không refactor lan ra.
-- Đừng viết test mới cần DB rồi coi như đã kiểm: check không chạy chúng.
-- Đổi query, cột hay migration thì đối chiếu tên cột với model và migration, rồi ghi ở phần kết thúc: **"Chưa kiểm, cần thử trên develop"**, kèm các bước thử cụ thể và kết quả mong đợi.
+## Repos on a shared DB (the check creates no DB)
+Open `check.sh` in the `dw path` folder to see whether it creates a DB. If it does not:
+- Separate the business logic from the queries and test the logic with `PHPUnit\Framework\TestCase` and fake data. Only in the code you are working on; do not spread the refactor.
+- Do not write a new test that needs a DB and count it as checked: the check does not run it.
+- When you change a query, a column or a migration, compare the column names with the models and migrations, then write at the end: **"Not checked, try this on the dev environment"**, with concrete steps and the expected result.
 
-## Spec (chỉ cho việc rủi ro)
-Một file `spec-<việc>.md` trong thư mục `dw path`, tối đa khoảng một trang: vì sao, quy tắc nghiệp vụ, các trường hợp kể cả lúc hỏng (gọi trùng, gọi đồng thời, bên thứ ba chết, rollback), tiêu chí nghiệm thu, cách rollback. Viết để người không đọc code cũng duyệt được. Chưa được duyệt thì chưa code.
+## Spec (risky work only)
+One file, `spec-<task>.md`, in the `dw path` folder, about one page at most: why, business rules, cases including failures (duplicate calls, concurrent calls, a third party down, rollback), acceptance criteria, how to roll back. Write it so someone who does not read code can approve it. No code before approval.
 
-## Review (chỉ cho việc rủi ro)
-Sau khi check pass, giao cho một subagent mới, chỉ đưa đường dẫn spec và diff, không kể cách bạn đã làm. Yêu cầu: chỉ đọc, chỉ báo lỗi về tính đúng đắn và bảo mật, mỗi lỗi có file:dòng và tình huống gây lỗi, bỏ qua style. Tự đối chiếu từng lỗi với code: đúng thì sửa rồi check lại, sai thì nói vì sao.
+## Review (risky work only)
+After the check passes, hand the change to a fresh subagent. Give it only the spec path and the diff, not how you did it. Ask it to only read, to report only correctness and security problems, each with file:line and a scenario that triggers it, and to ignore style. Verify each finding against the code: fix it and check again if it is real, say why if it is not.
 
-## Kết thúc
-Báo ngắn: đã đổi gì, đã kiểm gì, **chưa kiểm gì**. Không commit, push, merge hay deploy khi chưa được yêu cầu.
+## Finish
+Report briefly: what changed, what was checked, and **what was not checked**. Do not commit, push, merge or deploy unless asked.

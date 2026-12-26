@@ -1,5 +1,5 @@
 {
-  "description": "dev-workflow: chặn chạy test trực tiếp, chạy check khi Claude định dừng",
+  "description": "dev-workflow: block direct test runs, run the check when Claude is about to stop",
   "hooks": {
     "PreToolUse": [
       {

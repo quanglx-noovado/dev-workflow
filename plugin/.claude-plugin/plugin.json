@@ -1,7 +1,7 @@
 {
   "name": "dev-workflow",
-  "version": "0.3.3",
-  "description": "Check cách ly trước khi Claude dừng, chặn test chạm DB dùng chung",
+  "version": "0.4.0",
+  "description": "Isolated checks before Claude stops, and no test ever touches a shared database",
   "author": {
     "name": "pocadi"
   }

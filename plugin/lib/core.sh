@@ -1,13 +1,13 @@
-# Hàm dùng chung cho lệnh dw và các hook. Phải chạy được với bash 3.2 (bản có sẵn trên macOS).
+# Shared by the dw command and the hooks. Must run on bash 3.2 (the version macOS ships).
 DW_HOME="${DW_HOME:-$HOME/.dev-workflow}"
 
 dw_sum() { cksum | cut -d' ' -f1; }
 
-# Thư mục gốc của repo chứa $1. Không phải repo git thì trả về lỗi.
+# Root of the repo that contains $1. Fails outside a git repo.
 dw_root() { git -C "$1" rev-parse --show-toplevel 2>/dev/null; }
 
-# Tên thư mục cấu hình của repo: <owner>__<repo> theo remote origin, nên mọi worktree và mọi bản clone dùng chung.
-# Repo chưa có origin thì dùng tên thư mục kèm mã băm của đường dẫn.
+# Config folder name: <owner>__<repo> from the origin remote, so every worktree and clone shares it.
+# Without an origin: the folder name plus a hash of its path.
 dw_key() {
   local url common
   url=$(git -C "$1" remote get-url origin 2>/dev/null)
@@ -25,8 +25,8 @@ dw_key() {
 dw_config() { printf '%s/repos/%s\n' "$DW_HOME" "$(dw_key "$1")"; }
 dw_state() { printf '%s/state/%s-%s\n' "$DW_HOME" "$(dw_key "$1")" "$(printf '%s' "$1" | dw_sum)"; }
 
-# Mã của toàn bộ code đang có (gồm file mới, trừ file bị gitignore). Commit mà không đổi code thì mã giữ nguyên.
-# Dùng index và kho object riêng nên không đụng gì tới repo.
+# Tree hash of the current code (new files included, ignored files excluded). Committing does not change it.
+# Uses its own index and object store, so the repo is never touched.
 dw_tree() {
   local st idx objects tree
   st=$(dw_state "$1"); mkdir -p "$st/objects" || return 1
@@ -35,7 +35,7 @@ dw_tree() {
     cd "$1" || exit 1
     objects=$(cd "$(git rev-parse --git-path objects)" && pwd -P) || exit 1
     src=$(git rev-parse --git-path index)
-    # -p giữ mốc thời gian: thiếu nó git sẽ bỏ sót file vừa sửa trong cùng một giây với index.
+    # -p keeps the mtime: without it git misses files edited in the same second as the index.
     if [ -f "$src" ]; then cp -p "$src" "$idx" || exit 1; fi
     export GIT_INDEX_FILE="$idx" GIT_OBJECT_DIRECTORY="$st/objects" GIT_ALTERNATE_OBJECT_DIRECTORIES="$objects"
     git add -A . >/dev/null 2>&1 || exit 1
@@ -46,7 +46,7 @@ dw_tree() {
   return $tree
 }
 
-# Có file nào ngoài tài liệu đổi giữa hai mã code không? Không so được thì coi như có.
+# Did anything other than docs change between two trees? If they cannot be compared, assume yes.
 dw_code_changed() {
   local objects names
   [ "$2" = "$3" ] && return 1
@@ -57,10 +57,10 @@ dw_code_changed() {
   printf '%s\n' "$names" | grep -Eqv '(\.(md|txt|rst|adoc)"?$|^$)'
 }
 
-# Mã của cặp (code, check.sh): đổi một trong hai thì phải check lại.
+# Key of (code, check.sh): a change in either one requires a new check.
 dw_check_key() { printf '%s-%s\n' "$2" "$(dw_sum <"$(dw_config "$1")/check.sh")"; }
 
-# Code hiện tại đã pass chưa? Từ lần pass tới giờ chỉ đổi tài liệu thì vẫn tính là pass.
+# Has the current code passed? Docs-only changes since the last pass still count as passed.
 dw_passed() { # root tree
   local key passed
   passed=$(cat "$(dw_state "$1")/passed" 2>/dev/null) || return 1
@@ -68,15 +68,16 @@ dw_passed() { # root tree
   [ "${passed#*-}" = "${key#*-}" ] && ! dw_code_changed "$1" "${passed%%-*}" "$2"
 }
 
-# Ghi nhận pass, giữ lại các dòng "CẢNH BÁO:" mà check in ra để báo người dùng lúc Claude dừng.
+# Record a pass and keep the WARNING lines of the check, to show the user when Claude stops.
 dw_mark_passed() { # root key
   local st; st=$(dw_state "$1")
   printf '%s' "$2" >"$st/passed"
-  grep '^CẢNH BÁO:' "$st/check.log" >"$st/warnings"
+  # Checks created before 0.4.0 print this marker in Vietnamese.
+  LC_ALL=C grep -aE '^(WARNING|C[^:]*NH B[^:]*O):' "$st/check.log" >"$st/warnings"
   rm -f "$st/warnings-shown"
 }
 
-# In cảnh báo của lần pass gần nhất, mỗi lần pass chỉ in một lần.
+# Print the warnings of the last pass, once per pass.
 dw_take_warnings() {
   local st; st=$(dw_state "$1")
   [ -s "$st/warnings" ] && [ ! -f "$st/warnings-shown" ] || return 0
@@ -84,7 +85,7 @@ dw_take_warnings() {
   cat "$st/warnings"
 }
 
-# Ghi lại code lúc phiên bắt đầu đụng vào repo, để sau này biết phiên này có đổi gì không.
+# Remember the code as it was when this session first touched the repo, to tell later whether it changed.
 dw_track() { # session dir
   local root file tree
   root=$(dw_root "$2") || return 0
@@ -95,11 +96,11 @@ dw_track() { # session dir
   printf '%s\n%s\n' "$root" "${tree:-unknown}" >"$file"
 }
 
-# Dừng check đang chạy và chờ nó dọn container (dùng khi người dùng bấm Ctrl+C).
+# Stop the running check and wait for its containers to be removed (used on Ctrl+C).
 DW_CHILD=""
 dw_stop_child() { [ -n "$DW_CHILD" ] || return 0; kill -TERM -- "-$DW_CHILD" 2>/dev/null; wait "$DW_CHILD" 2>/dev/null; DW_CHILD=""; }
 
-# Chạy check.sh của repo, có giới hạn giờ. Trả về 0 pass, 124 quá giờ, còn lại là fail. Log ở <state>/check.log.
+# Run the repo's check.sh with a time limit. Returns 0 on pass, 124 on timeout, anything else on failure. Log: <state>/check.log.
 dw_run_check() { # root args...
   local root=$1 st pid waited=0 limit="${DW_TIMEOUT:-1200}" rc shown=0 steps
   shift
@@ -112,17 +113,17 @@ dw_run_check() { # root args...
     if [ "$waited" -ge "$limit" ]; then
       kill -TERM -- "-$pid" 2>/dev/null
       wait "$pid" 2>/dev/null; DW_CHILD=""
-      echo "dev-workflow: check chạy quá $limit giây nên bị dừng." >>"$st/check.log"
+      echo "dev-workflow: the check ran longer than $limit seconds and was stopped." >>"$st/check.log"
       return 124
     fi
     sleep 1; waited=$((waited + 1))
     if [ "${DW_PROGRESS:-false}" = true ]; then
       steps=$(grep -cE '^== |: Pulling from ' "$st/check.log")
       if [ "$steps" -gt "$shown" ]; then
-        grep -E '^== |: Pulling from ' "$st/check.log" | tail -n +$((shown + 1)) | sed -E 's/^== /  /; s/^.*: Pulling from (.*)/  Tải image \1/'
+        grep -E '^== |: Pulling from ' "$st/check.log" | tail -n +$((shown + 1)) | sed -E 's/^== /  /; s/^.*: Pulling from (.*)/  Pulling image \1/'
         shown=$steps
       fi
-      [ $((waited % 30)) -eq 0 ] && echo "  ... vẫn đang chạy (${waited}s)"
+      [ $((waited % 30)) -eq 0 ] && echo "  ... still running (${waited}s)"
     fi
   done
   wait "$pid"; rc=$?; DW_CHILD=""

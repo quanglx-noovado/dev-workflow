@@ -1,99 +1,101 @@
 # dev-workflow
 
-Bộ quy trình dùng Claude Code cho nhiều repo. Ba việc chính:
+A Claude Code workflow that works across many repos. It does three things:
 
-- **Claude không báo xong khi check chưa pass.** Code đổi thì check tự chạy lúc Claude định dừng. Fail thì Claude phải sửa, tối đa 3 lần rồi báo lại bạn.
-- **Test chạy qua `dw check` không chạm được DB dùng chung.** Test chạy trong container không có đường ra ngoài và không thấy `.env`.
-- **Không thêm file nào vào repo dự án.** Cấu hình nằm ở `~/.dev-workflow/` trên máy bạn.
+- **Claude is not done until the check passes.** When code changes, the check runs as Claude is about to stop. If it fails, Claude has to fix it, up to 3 times, then reports back to you.
+- **Tests run through `dw check` cannot reach a shared database.** They run in containers with no route to the outside and never see your `.env`.
+- **Nothing is added to your project repos.** All configuration lives in `~/.dev-workflow/` on your machine.
 
-## Cài đặt (một lần cho mỗi máy)
+## Install (once per machine)
 
-Cần: Docker, git, jq, perl (macOS có sẵn perl).
+Requirements: Docker, git, jq, perl (macOS ships with perl).
 
 ```bash
-./install.sh                       # chép lệnh dw, hỏi trước khi thêm quyền vào ~/.claude/settings.json
-~/.dev-workflow/bin/dw selftest    # BẮT BUỘC pass trước khi dùng
-echo 'export PATH="$HOME/.dev-workflow/bin:$PATH"' >> ~/.zshrc   # để gõ gọn là dw
+./install.sh                       # copies the dw command, asks before adding permissions to ~/.claude/settings.json
+~/.dev-workflow/bin/dw selftest    # MUST pass before you use it
+echo 'export PATH="$HOME/.dev-workflow/bin:$PATH"' >> ~/.zshrc   # so you can type just "dw"
 ```
 
-Rồi trong Claude Code:
+Then in Claude Code:
 
 ```
-/plugin marketplace add <đường dẫn thư mục này>
+/plugin marketplace add <path to this folder>
 /plugin install dev-workflow@dev-workflow
 ```
 
-Khởi động lại Claude Code.
+Restart Claude Code.
 
-**Cập nhật:** `git pull && ./install.sh --yes`, rồi khởi động lại Claude Code. Cấu hình các repo được giữ nguyên.
+**Update:** `git pull && ./install.sh --yes`, then restart Claude Code. Repo configs are kept.
 
-## Thêm một repo
+## Add a repo
 
 ```bash
 cd <repo>
-git fetch && git status -sb | head -1    # code cũ thì pull trước, không thì danh sách test hỏng sẵn sẽ sai
+git fetch && git status -sb | head -1    # pull first if the code is old, or the list of broken tests will be wrong
 dw init
 ```
 
-`dw init` nhận loại repo, chọn image có sẵn hoặc build cái mới, chạy thử, rồi hỏi bạn có bỏ qua test hỏng sẵn không. Bỏ dở hay Ctrl+C thì check cũ được giữ nguyên.
+`dw init` detects the kind of repo, picks an existing image or builds one, runs the check, and asks whether to skip tests that are already broken. If you stop halfway or press Ctrl+C, the previous check is kept.
 
-| Loại | Kiểm gì | Bỏ qua test hỏng theo |
+| Kind | What is checked | Broken tests are skipped by |
 |---|---|---|
-| Laravel (mặc định) | Cú pháp, nạp route, test thuần (`use PHPUnit\Framework\TestCase`) | File |
-| Laravel, `dw init --db` | Migration và toàn bộ test trên DB tạm | Không hỗ trợ |
-| Go | `go build`, `go test` mọi package. Test cần DB sẽ fail | Package |
-| Node | `lint`, `build`, `test` có trong `package.json` | Tắt cả bước |
+| Laravel (default) | Syntax, route loading, plain tests (`use PHPUnit\Framework\TestCase`) | File |
+| Laravel, `dw init --db` | Migrations and the whole test suite on a throwaway DB | Not supported |
+| Go | `go build` and `go test` for every package. Tests that need a DB will fail | Package |
+| Node | `lint`, `build` and `test` from `package.json` | Whole step |
 
-- Đoán sai phiên bản PHP: `dw init --php 8.3`.
-- Loại repo khác hoặc cần check đặc biệt: gõ `/dev-workflow:setup` trong Claude Code.
+- Wrong PHP version detected: `dw init --php 8.3`.
+- Another kind of repo, or a special check: type `/dev-workflow:setup` in Claude Code.
 
-**Vì sao Laravel mặc định không dựng DB?** Khi nhiều service dùng chung một DB, bản sao schema ở máy sẽ cũ dần, và check fail vì schema chứ không phải vì code. Query, tên cột và test cần Laravel thì thử trên develop. Chỉ dùng `--db` khi repo tự tạo được mọi bảng bằng migration của chính nó.
+**Why no database for Laravel by default?** When several services share one DB, a local copy of the schema goes stale, and the check starts failing because of the schema instead of the code. Try queries, column names and tests that need Laravel on your dev environment. Use `--db` only if the repo can create every table with its own migrations.
 
-## Dùng hằng ngày
+## Daily use
 
-| Muốn | Làm |
+| To | Do |
 |---|---|
-| Giao việc | `/dev-workflow:task <mô tả>` trong Claude Code |
-| Tự chạy check | `dw check` |
-| Chạy một phần | `dw check -- tests/Unit/PriceTest.php` (Go: `dw check -- -run TestPrice ./internal/price`) |
-| Xem cấu hình của repo | `dw path` |
-| Xoá trạng thái tạm | `dw clean` |
+| Hand over a task | `/dev-workflow:task <description>` in Claude Code |
+| Run the check yourself | `dw check` |
+| Run some of the tests | `dw check -- tests/Unit/PriceTest.php` (Go: `dw check -- -run TestPrice ./internal/price`) |
+| Find the repo's config | `dw path` |
+| Remove temporary state | `dw clean` |
 
-Việc nhỏ thì Claude làm luôn. Việc đụng tiền, đăng nhập và phân quyền, dữ liệu hay API giữa các service thì có spec chờ bạn duyệt.
+Small tasks are done right away. Anything that touches money, login and permissions, data, or APIs between services gets a spec that waits for your approval.
 
-**PASS nghĩa là gì?** Chỉ là những gì check có chạy đều ổn. Test vừa thêm hoặc sửa mà không được chạy thì mẫu Laravel mặc định in `CẢNH BÁO: ... KHÔNG được chạy`, và bạn thấy lại dòng đó khi Claude dừng.
+**What does PASS mean?** Only that everything the check ran is fine. If a test was added or changed but not run, the default Laravel check prints `WARNING: ... was NOT run`, and you see that line again when Claude stops.
 
-## File của bạn, Claude không được sửa
+A check runs again only when the code changes. Talking to Claude without changing code never waits for a check.
 
-Nằm trong thư mục mà `dw path` in ra:
+## Files that are yours, not Claude's
 
-- `check.sh`: check gồm những bước nào.
-- `known-failing.txt`: test hỏng từ trước, đang được bỏ qua. Sửa xong test nào thì xoá dòng đó.
+In the folder printed by `dw path`:
 
-## Có gì bên trong
+- `check.sh`: what the check does.
+- `known-failing.txt`: tests that were already broken and are skipped. Remove a line once that test is fixed.
 
-| File | Việc |
+## What is inside
+
+| File | Purpose |
 |---|---|
-| `plugin/bin/dw`, `plugin/lib/init.sh` | Lệnh `dw`, phần tự cài một repo |
-| `plugin/lib/core.sh` | Nhận ra code đã đổi hay chưa, chạy check có giới hạn giờ |
-| `plugin/lib/isolated.sh` | Mạng cách ly, bản chụp code, DB tạm, chạy lệnh trong container |
-| `plugin/lib/selftest.sh` | Bài thử cách ly trên máy bạn |
-| `plugin/hooks/test-guard.sh`, `find-test.pl` | Chặn Claude chạy test trực tiếp (kể cả qua `docker compose exec`), `migrate:fresh`, `db:wipe`, `dw init`, và tự sửa hai file ở trên |
-| `plugin/hooks/check-on-stop.sh` | Chạy check khi Claude định dừng |
-| `plugin/skills/` | `task`: làm việc theo loại và rủi ro. `setup`: cài repo loại đặc biệt |
-| `plugin/templates/` | Mẫu check |
+| `plugin/bin/dw`, `plugin/lib/init.sh` | The `dw` command and repo setup |
+| `plugin/lib/core.sh` | Detects code changes, runs the check with a time limit |
+| `plugin/lib/isolated.sh` | Isolated network, code snapshot, throwaway DB, running commands in containers |
+| `plugin/lib/selftest.sh` | Verifies the isolation on your machine |
+| `plugin/hooks/test-guard.sh`, `find-test.pl` | Stops Claude from running tests directly (also through `docker compose exec`), `migrate:fresh`, `db:wipe` and `dw init`, and from editing the two files above |
+| `plugin/hooks/check-on-stop.sh` | Runs the check when Claude is about to stop |
+| `plugin/skills/` | `task`: process by type and risk. `setup`: repos that `dw init` cannot handle |
+| `plugin/templates/` | Check templates |
 
-## Giới hạn
+## Limits
 
-- `test-guard` chống lỡ tay, không chống cố tình lách. Script tự gọi test bên trong thì nó không thấy. Lớp chắc hơn: tài khoản DB dùng chung không có quyền TRUNCATE và DROP.
-- Bạn tự chạy test bằng tay hay trong IDE thì không có gì chặn.
-- Repo bị sửa bằng lệnh shell từ thư mục khác (`cd ../repo-khac && sed ...`) có thể không được theo dõi. Sửa bằng công cụ Edit thì có.
-- Go có module nội bộ: máy phải có Go và tải được module đó. Node monorepo nhiều `package.json` chưa hỗ trợ.
-- Chưa thử thật: PostgreSQL, Redis, pnpm, yarn.
+- `test-guard` prevents mistakes, not deliberate workarounds. It cannot see tests started inside another script. A stronger layer: a shared DB account without TRUNCATE and DROP rights.
+- Nothing stops you from running tests by hand or in your IDE.
+- A repo changed by a shell command from another folder (`cd ../other-repo && sed ...`) may not be tracked. Changes made with the Edit tool are.
+- Go repos with private modules need Go on the machine and access to those modules. Node monorepos with several `package.json` files are not supported.
+- Not tried for real yet: PostgreSQL, Redis, pnpm, yarn.
 
-## Test
+## Tests
 
 ```bash
-tests/run.sh       # hook và lệnh dw, không cần Docker
-tests/docker.sh    # dựng lại vụ mất dữ liệu với Docker thật, cần image mysql:8.4
+tests/run.sh       # hooks and the dw command, no Docker needed
+tests/docker.sh    # replays the data loss against real Docker, needs the mysql:8.4 image
 ```

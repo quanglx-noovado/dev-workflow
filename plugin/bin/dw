@@ -1,5 +1,5 @@
 #!/bin/bash
-# dw: lệnh của dev-workflow, dùng được cả khi không cài plugin.
+# dw: the dev-workflow command. Works without the plugin too.
 self=$0
 while [ -L "$self" ]; do link=$(readlink "$self"); case "$link" in /*) self=$link ;; *) self=$(dirname "$self")/$link ;; esac; done
 lib=$(cd "$(dirname "$self")/../lib" && pwd) || exit 1
@@ -7,7 +7,7 @@ lib=$(cd "$(dirname "$self")/../lib" && pwd) || exit 1
 
 trap 'dw_stop_child; exit 130' INT TERM HUP
 
-need_root() { root=$(dw_root "$PWD") || { echo "dw: thư mục này không phải repo git." >&2; exit 1; }; }
+need_root() { root=$(dw_root "$PWD") || { echo "dw: this folder is not a git repo." >&2; exit 1; }; }
 
 case "${1:-help}" in
   init) shift; need_root; TEMPLATES=$(cd "$lib/../templates" && pwd) || exit 1; . "$lib/init.sh"; dw_init "$@" ;;
@@ -18,29 +18,29 @@ case "${1:-help}" in
     [ "${1:-}" = -- ] && shift
     need_root
     [ -f "$(dw_config "$root")/check.sh" ] || {
-      echo "dw: repo chưa có check nên chưa kiểm gì. Chạy: dw init" >&2; exit 3; }
+      echo "dw: this repo has no check yet, so nothing was checked. Run: dw init" >&2; exit 3; }
     st=$(dw_state "$root"); mkdir -p "$st"
-    now=$(dw_tree "$root") && [ -n "$now" ] || { echo "dw: không đọc được code của repo." >&2; exit 1; }
+    now=$(dw_tree "$root") && [ -n "$now" ] || { echo "dw: cannot read the repo's code." >&2; exit 1; }
     key=$(dw_check_key "$root" "$now")
     if [ $# -eq 0 ] && [ "$force" = false ] && dw_passed "$root" "$now"; then
-      echo "dw: PASS (code chưa đổi từ lần pass trước)"; exit 0
+      echo "dw: PASS (code unchanged since the last pass)"; exit 0
     fi
     dw_run_check "$root" "$@"; rc=$?
     cat "$st/check.log"
     if [ "$rc" -ne 0 ]; then echo "dw: FAIL"; exit "$rc"; fi
-    if [ $# -gt 0 ]; then echo "dw: PASS (chỉ chạy một phần, chưa tính là check xong)"; exit 0; fi
-    # Chỉ ghi nhận khi code không đổi trong lúc check chạy.
+    if [ $# -gt 0 ]; then echo "dw: PASS (partial run, does not count as a full check)"; exit 0; fi
+    # Record the pass only if the code did not change while the check ran.
     [ "$(dw_check_key "$root" "$(dw_tree "$root")")" = "$key" ] && dw_mark_passed "$root" "$key"
     echo "dw: PASS" ;;
   selftest) shift; exec bash "$lib/selftest.sh" "$@" ;;
-  clean) rm -rf "${DW_HOME:?}/state" "${DW_HOME:?}/tmp"; echo "dw: đã xoá trạng thái tạm, giữ nguyên cấu hình các repo." ;;
+  clean) rm -rf "${DW_HOME:?}/state" "${DW_HOME:?}/tmp"; echo "dw: temporary state removed, repo configs kept." ;;
   *) cat <<'HELP'
-dw init                 tạo check cho repo hiện tại (Laravel, Go, Node)
-dw check [--force]      chạy check của repo hiện tại
-dw check -- <tham số>   chỉ chạy một phần test
-dw path                 thư mục cấu hình của repo hiện tại
-dw selftest             kiểm tra Docker trên máy này có cách ly được DB không
-dw clean                xoá trạng thái tạm
+dw init                 create the check for this repo (Laravel, Go, Node)
+dw check [--force]      run this repo's check
+dw check -- <args>      run only some of the tests
+dw path                 print this repo's config folder
+dw selftest             verify that Docker on this machine really isolates databases
+dw clean                remove temporary state
 HELP
   ;;
 esac

@@ -1,6 +1,6 @@
 #!/usr/bin/env perl
-# Đọc một lệnh shell từ stdin. In tên test runner và thoát 1 nếu lệnh đó chạy test hoặc xoá sạch DB, thoát 0 nếu không.
-# Tách lệnh theo cú pháp shell thay vì tìm chữ, nên commit message hay grep có chữ "phpunit" không bị tính.
+# Reads a shell command from stdin. If it runs tests or wipes a DB, prints what was found and exits 1; otherwise exits 0.
+# Parses shell syntax instead of searching text, so a commit message or a grep that mentions "phpunit" does not count.
 use strict;
 use warnings;
 
@@ -15,7 +15,7 @@ my $found = scan(defined $input ? $input : '', 0);
 if (defined $found) { print $found; exit 1 }
 exit 0;
 
-# Tách thành các lệnh đơn, trả về runner đầu tiên tìm thấy.
+# Split into simple commands and return the first runner found.
 sub scan {
     my ($s, $depth) = @_;
     return undef if $depth > 8;
@@ -54,7 +54,7 @@ sub scan {
             $len++ if $quote eq "'" or $quote eq '"';
             $end_word->(); push @heredocs, $tag; $i += $len; next;
         }
-        if ($c eq '<' or $c eq '>') {    # chuyển hướng: bỏ cả tên file
+        if ($c eq '<' or $c eq '>') {    # redirection: drop the file name too
             if ($word =~ /^\d+$/) { ($word, $has) = ('', 0) } else { $end_word->() }
             substr($s, $i) =~ /^(?:<<<|>>|<>|>\||[<>])&?[ \t]*(?:'[^']*'|"[^"]*"|[^\s;&|<>()]*)/;
             $i += length $&; next;
@@ -88,7 +88,7 @@ sub scan {
     return undef;
 }
 
-# $(...) hoặc `...` bắt đầu ở $i: trả về vị trí sau nó và nội dung bên trong.
+# $(...) or `...` starting at $i: returns the position after it and its content.
 sub substitution {
     my ($s, $i) = @_;
     if (substr($s, $i, 1) eq '`') {
@@ -107,7 +107,7 @@ sub substitution {
     return ($j + 1, substr $s, $start, $j - $start);
 }
 
-# Bỏ các tuỳ chọn ở đầu; $with_value là những tuỳ chọn có kèm giá trị ở từ kế tiếp.
+# Drop leading options; $with_value matches the options whose value is the next word.
 sub skip_options {
     my ($with_value, @w) = @_;
     while (@w and $w[0] =~ /^-./) {
