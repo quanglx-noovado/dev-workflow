@@ -1,0 +1,31 @@
+{
+  "description": "dev-workflow: chặn chạy test trực tiếp, chạy check khi Claude định dừng",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/test-guard.sh"],
+            "timeout": 60,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/check-on-stop.sh"],
+            "timeout": 3600
+          }
+        ]
+      }
+    ]
+  }
+}

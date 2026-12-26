@@ -1,0 +1,42 @@
+#!/bin/bash
+# dw: lệnh của dev-workflow, dùng được cả khi không cài plugin.
+self=$0
+while [ -L "$self" ]; do link=$(readlink "$self"); case "$link" in /*) self=$link ;; *) self=$(dirname "$self")/$link ;; esac; done
+lib=$(cd "$(dirname "$self")/../lib" && pwd) || exit 1
+. "$lib/core.sh"
+
+need_root() { root=$(dw_root "$PWD") || { echo "dw: thư mục này không phải repo git." >&2; exit 1; }; }
+
+case "${1:-help}" in
+  path) need_root; dw_config "$root" ;;
+  check)
+    shift; force=false
+    [ "${1:-}" = --force ] && { force=true; shift; }
+    [ "${1:-}" = -- ] && shift
+    need_root
+    [ -f "$(dw_config "$root")/check.sh" ] || {
+      echo "dw: repo chưa có check nên chưa kiểm gì. Gõ /dev-workflow:setup trong Claude Code." >&2; exit 3; }
+    st=$(dw_state "$root"); mkdir -p "$st"
+    now=$(dw_tree "$root") && [ -n "$now" ] || { echo "dw: không đọc được code của repo." >&2; exit 1; }
+    key=$(dw_check_key "$root" "$now")
+    if [ $# -eq 0 ] && [ "$force" = false ] && dw_passed "$root" "$now"; then
+      echo "dw: PASS (code chưa đổi từ lần pass trước)"; exit 0
+    fi
+    dw_run_check "$root" "$@"; rc=$?
+    cat "$st/check.log"
+    if [ "$rc" -ne 0 ]; then echo "dw: FAIL"; exit "$rc"; fi
+    if [ $# -gt 0 ]; then echo "dw: PASS (chỉ chạy một phần, chưa tính là check xong)"; exit 0; fi
+    # Chỉ ghi nhận khi code không đổi trong lúc check chạy.
+    [ "$(dw_check_key "$root" "$(dw_tree "$root")")" = "$key" ] && printf '%s' "$key" >"$st/passed"
+    echo "dw: PASS" ;;
+  selftest) shift; exec bash "$lib/selftest.sh" "$@" ;;
+  clean) rm -rf "${DW_HOME:?}/state" "${DW_HOME:?}/tmp"; echo "dw: đã xoá trạng thái tạm, giữ nguyên cấu hình các repo." ;;
+  *) cat <<'HELP'
+dw check [--force]      chạy check của repo hiện tại
+dw check -- <tham số>   chỉ chạy một phần test
+dw path                 thư mục cấu hình của repo hiện tại
+dw selftest             kiểm tra Docker trên máy này có cách ly được DB không
+dw clean                xoá trạng thái tạm
+HELP
+  ;;
+esac

@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(//**/.env)",
+      "Read(//**/.env.local)",
+      "Edit(~/.dev-workflow/lib/**)",
+      "Edit(~/.dev-workflow/bin/**)",
+      "Edit(~/.dev-workflow/repos/*/check.sh)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(git push)"
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "dev-workflow",
+  "owner": { "name": "pocadi" },
+  "description": "Quy trình làm việc với Claude Code cho nhiều repo",
+  "plugins": [
+    {
+      "name": "dev-workflow",
+      "source": "./plugin",
+      "description": "Check cách ly trước khi Claude dừng, chặn test chạm DB dùng chung"
+    }
+  ]
+}

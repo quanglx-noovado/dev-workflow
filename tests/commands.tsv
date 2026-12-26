@@ -1,0 +1,68 @@
+block	php artisan test
+block	php -d memory_limit=1G artisan test --filter=OrderTest
+block	./artisan test
+block	php artisan migrate:fresh --seed
+block	php artisan db:wipe
+block	vendor/bin/phpunit tests/Feature
+block	php vendor/bin/pest
+block	APP_ENV=testing vendor/bin/phpunit
+block	cd api && vendor/bin/phpunit
+block	docker compose exec app php artisan test
+block	docker compose -f dev.yml exec -T -u www-data -e A=1 app php artisan test
+block	docker-compose exec app vendor/bin/phpunit
+block	docker exec -it my-app php artisan test
+block	docker exec my-app sh -c "cd /var/www && php artisan test"
+block	docker compose run --rm app composer test
+block	docker run --rm --entrypoint phpunit my-image tests
+block	./vendor/bin/sail test
+block	sail artisan test
+block	bash -c 'php artisan test'
+block	echo "$(php artisan test)"
+block	sudo -u www-data php artisan test
+block	timeout 60 go test ./...
+block	go test -run TestOrder ./internal/order
+block	go -C api test ./...
+block	composer test
+block	composer run-script test:unit
+block	npm test
+block	npm t
+block	npm run test:e2e
+block	pnpm --filter web test
+block	yarn workspace web test
+block	npx jest src/login
+block	pnpm exec vitest run
+block	node --test
+block	python -m pytest
+block	uv run pytest -q
+block	make test
+block	./gradlew test
+block	cargo test
+block	bundle exec rspec
+block	kubectl exec -it pod-1 -- php artisan test
+block	if true; then php artisan test; fi
+block	find . -name phpunit.xml -execdir vendor/bin/phpunit ;
+allow	dw check
+allow	dw check -- --filter=OrderTest
+allow	dw check 2>&1 | tail -50
+allow	git commit -m "fix: php artisan test xoá DB"
+allow	git commit -m "update docker config; go test ./..."
+allow	grep -rn "phpunit" composer.json
+allow	rg 'artisan test' .
+allow	cat phpunit.xml 2>/dev/null
+allow	docker compose exec app php artisan route:list
+allow	docker compose exec app grep -rn phpunit composer.json
+allow	docker compose up -d
+allow	php artisan make:test OrderTest
+allow	php artisan migrate:status
+allow	composer require --dev phpunit/phpunit
+allow	composer install
+allow	npm install --save-dev jest
+allow	npm run build
+allow	npm run lint
+allow	go build ./... && go vet ./...
+allow	ls tests/Feature
+allow	vendor/bin/phpunit --version
+allow	pip install pytest
+allow	git diff -- tests/ | head
+allow	echo "chạy go test sau"
+allow	make build
