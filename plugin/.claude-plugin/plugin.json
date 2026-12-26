@@ -1,6 +1,6 @@
 {
   "name": "dev-workflow",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "description": "Check cách ly trước khi Claude dừng, chặn test chạm DB dùng chung",
   "author": {
     "name": "pocadi"

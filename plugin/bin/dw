@@ -5,9 +5,12 @@ while [ -L "$self" ]; do link=$(readlink "$self"); case "$link" in /*) self=$lin
 lib=$(cd "$(dirname "$self")/../lib" && pwd) || exit 1
 . "$lib/core.sh"
 
+trap 'dw_stop_child; exit 130' INT TERM HUP
+
 need_root() { root=$(dw_root "$PWD") || { echo "dw: thư mục này không phải repo git." >&2; exit 1; }; }
 
 case "${1:-help}" in
+  init) shift; need_root; TEMPLATES=$(cd "$lib/../templates" && pwd) || exit 1; . "$lib/init.sh"; dw_init "$@" ;;
   path) need_root; dw_config "$root" ;;
   check)
     shift; force=false
@@ -15,7 +18,7 @@ case "${1:-help}" in
     [ "${1:-}" = -- ] && shift
     need_root
     [ -f "$(dw_config "$root")/check.sh" ] || {
-      echo "dw: repo chưa có check nên chưa kiểm gì. Gõ /dev-workflow:setup trong Claude Code." >&2; exit 3; }
+      echo "dw: repo chưa có check nên chưa kiểm gì. Chạy: dw init" >&2; exit 3; }
     st=$(dw_state "$root"); mkdir -p "$st"
     now=$(dw_tree "$root") && [ -n "$now" ] || { echo "dw: không đọc được code của repo." >&2; exit 1; }
     key=$(dw_check_key "$root" "$now")
@@ -32,6 +35,7 @@ case "${1:-help}" in
   selftest) shift; exec bash "$lib/selftest.sh" "$@" ;;
   clean) rm -rf "${DW_HOME:?}/state" "${DW_HOME:?}/tmp"; echo "dw: đã xoá trạng thái tạm, giữ nguyên cấu hình các repo." ;;
   *) cat <<'HELP'
+dw init                 tạo check cho repo hiện tại (Laravel, Go, Node)
 dw check [--force]      chạy check của repo hiện tại
 dw check -- <tham số>   chỉ chạy một phần test
 dw path                 thư mục cấu hình của repo hiện tại

@@ -27,7 +27,7 @@ Chỉ hỏi khi nghiệp vụ mơ hồ hoặc việc khó đảo ngược. Đi�
 - Fail thì tìm nguyên nhân gốc. Không sửa, bỏ qua hay xoá test cũ để cho pass; test cũ sai thì giải thích và hỏi.
 - Có `known-failing.txt` trong thư mục `dw path` thì các test trong đó đang bị bỏ qua. Không tự thêm vào file này để check pass. Sửa đúng phần code mà chúng kiểm thì nói với người dùng và đề nghị sửa test đó.
 - Check in `CẢNH BÁO: ... KHÔNG được chạy` thì test đó chưa kiểm gì cả. Viết lại thành test thuần nếu được; không được thì nói rõ ở phần kết thúc.
-- Repo chưa có check: vẫn làm, nhưng nói rõ là **chưa kiểm gì** và gợi ý `/dev-workflow:setup`.
+- Repo chưa có check: vẫn làm, nhưng nói rõ là **chưa kiểm gì** và nhờ người dùng chạy `dw init` ở terminal.
 - Refactor hoặc bug mà check đã fail từ trước: báo người dùng trước khi sửa.
 
 ## Repo dùng chung DB (check không dựng DB)

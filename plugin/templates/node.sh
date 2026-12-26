@@ -1,18 +1,33 @@
 #!/bin/bash
-# Check của repo Node hoặc frontend. Tham số (nếu có) được chuyển cho npm test: dw check -- login
+# Check của repo Node hoặc frontend: lint, build, test (bước nào package.json không có thì bỏ qua).
+# Chạy một phần: dw check -- login
 set -euo pipefail
 . "${DW_HOME:-$HOME/.dev-workflow}/lib/isolated.sh"
 
-NODE_IMAGE="node:22"   # khớp .nvmrc hoặc engines trong package.json
+NODE_IMAGE="node:22"
+LOCKFILE=package-lock.json
+CHECK_LINT=true
+CHECK_BUILD=true
+CHECK_TEST=true
 
 dw_begin
 # node_modules trên macOS không dùng được trong container Linux nên cài riêng một lần cho mỗi lockfile.
-# pnpm: dw_node_modules "$NODE_IMAGE" pnpm-lock.yaml corepack enable '&&' pnpm install --frozen-lockfile
-dw_node_modules "$NODE_IMAGE" package-lock.json npm ci
-dw_env CI=1
+case "$LOCKFILE" in
+  pnpm-lock.yaml) install="export COREPACK_ENABLE_DOWNLOAD_PROMPT=0; corepack enable && pnpm install --frozen-lockfile" ;;
+  yarn.lock) install="export COREPACK_ENABLE_DOWNLOAD_PROMPT=0; corepack enable && yarn install --frozen-lockfile" ;;
+  *) install="npm ci" ;;
+esac
+dw_node_modules "$NODE_IMAGE" "$LOCKFILE" "$install"
+dw_env CI=1 "CHECK_LINT=$CHECK_LINT" "CHECK_BUILD=$CHECK_BUILD" "CHECK_TEST=$CHECK_TEST"
 
-if [ $# -gt 0 ]; then
-  dw_run "$NODE_IMAGE" npm test -- "$@"
-else
-  dw_run "$NODE_IMAGE" sh -c 'npm run --if-present lint && npm run --if-present build && npm test'
-fi
+if [ $# -gt 0 ]; then dw_run "$NODE_IMAGE" npm test -- "$@"; exit; fi
+dw_run "$NODE_IMAGE" sh -c '
+  step() { # tên script bật
+    [ "$3" = true ] || return 0
+    node -e "const s=(require(\"./package.json\").scripts||{})[process.argv[1]]; process.exit(s && !/no test specified/.test(s) ? 0 : 1)" "$2" || return 0
+    echo "== $1"; npm run "$2" || exit 1
+  }
+  step Lint lint "$CHECK_LINT"
+  step Build build "$CHECK_BUILD"
+  step Test test "$CHECK_TEST"
+'

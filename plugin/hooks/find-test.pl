@@ -175,6 +175,7 @@ sub check {
         return undef;
     }
 
+    return 'dw init' if $p eq 'dw' and @w and $w[0] eq 'init';
     return info_only(@w) ? undef : $p if $RUNNER{$p};
     if ($p eq 'sail') {
         return 'sail test' if @w and $w[0] =~ /^(?:test|dusk|phpunit|pest)$/;

@@ -66,3 +66,6 @@ allow	pip install pytest
 allow	git diff -- tests/ | head
 allow	echo "chạy go test sau"
 allow	make build
+block	dw init
+block	cd api && ~/.dev-workflow/bin/dw init --yes
+allow	git commit -m "dw init xong"

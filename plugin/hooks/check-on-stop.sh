@@ -35,7 +35,7 @@ for record in "$dir"/[0-9]*; do
   if [ ! -f "$(dw_config "$root")/check.sh" ]; then
     [ "$(cat "$st/warned" 2>/dev/null)" = "$now" ] && continue
     printf '%s' "$now" >"$st/warned"
-    note "dev-workflow: $root chưa có check nên CODE CHƯA ĐƯỢC KIỂM. Gõ /dev-workflow:setup để tạo."; continue
+    note "dev-workflow: $root chưa có check nên CODE CHƯA ĐƯỢC KIỂM. Chạy "dw init" ở terminal để tạo."; continue
   fi
   key=$(dw_check_key "$root" "$now")
   if dw_passed "$root" "$now"; then warnings "$root"; continue; fi

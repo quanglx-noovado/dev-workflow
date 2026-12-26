@@ -116,9 +116,37 @@ dw_run() {
   local image=$1; shift
   dw_image "$image"
   # shellcheck disable=SC2086
-  docker run --rm --label "dev-workflow=$DW_ID" --network "$DW_ID" --entrypoint "" -u "$(id -u):$(id -g)" \
+  docker run --rm --init --label "dev-workflow=$DW_ID" --network "$DW_ID" --entrypoint "" -u "$(id -u):$(id -g)" \
     -v "$DW_SNAPSHOT:/work" -w /work -e HOME=/tmp ${DW_DOCKER_ARGS:-} \
     ${DW_MOUNTS[@]+"${DW_MOUNTS[@]}"} ${DW_ENV[@]+"${DW_ENV[@]}"} "$image" "$@"
+}
+
+# Dependency của Go: dùng cache trên máy (chỉ đọc) nếu có Go, không thì tải vào volume riêng theo go.sum.
+dw_go_modules() { # image
+  local cache volume
+  dw_image "$1"
+  dw_env GOFLAGS=-mod=readonly GOPROXY=off GOTOOLCHAIN=local GOCACHE=/tmp/go-build
+  [ -d "$DW_SNAPSHOT/vendor" ] && { dw_env GOFLAGS=-mod=vendor; return; }
+  cache=$(go env GOMODCACHE 2>/dev/null || true)
+  if [ -n "$cache" ] && (cd "$DW_ROOT" && go mod download >/dev/null 2>&1); then
+    mkdir -p "$cache"; DW_MOUNTS+=(-v "$cache:/modcache:ro")
+  else
+    volume="dw-go-$(cat "$DW_SNAPSHOT/go.mod" "$DW_SNAPSHOT/go.sum" 2>/dev/null | cksum | cut -d' ' -f1)"
+    if ! docker volume inspect "$volume" >/dev/null 2>&1; then
+      docker volume create "$volume" >/dev/null
+      mkdir -p "$DW_SNAPSHOT/.dw-mod"; cp "$DW_SNAPSHOT/go.mod" "$DW_SNAPSHOT/.dw-mod/"
+      [ ! -f "$DW_SNAPSHOT/go.sum" ] || cp "$DW_SNAPSHOT/go.sum" "$DW_SNAPSHOT/.dw-mod/"
+      # shellcheck disable=SC2086
+      if ! docker run --rm --label "dev-workflow=$DW_ID" --entrypoint "" -w /mod -v "$DW_SNAPSHOT/.dw-mod:/mod" -v "$volume:/modcache" \
+        -e GOMODCACHE=/modcache ${DW_DOCKER_ARGS:-} "$1" go mod download; then
+        docker volume rm "$volume" >/dev/null
+        dw_die "không tải được dependency Go. Có module nội bộ thì cài Go trên máy rồi chạy go mod download trước."
+      fi
+      rm -rf "$DW_SNAPSHOT/.dw-mod"
+    fi
+    DW_MOUNTS+=(-v "$volume:/modcache:ro")
+  fi
+  dw_env GOMODCACHE=/modcache
 }
 
 # Cài dependency của Node vào volume riêng, dùng lại khi lockfile chưa đổi. Bước này có mạng nhưng chỉ thấy

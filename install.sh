@@ -10,8 +10,9 @@ for a in "$@"; do case "$a" in --yes) yes=true ;; --no-settings) with_settings=f
 
 for tool in git jq perl docker; do command -v "$tool" >/dev/null 2>&1 || { echo "Thiếu $tool. Cài rồi chạy lại (macOS: brew install $tool)." >&2; exit 1; }; done
 
-mkdir -p "$home/lib" "$home/bin" "$home/repos"
+mkdir -p "$home/templates" "$home/lib" "$home/bin" "$home/repos"
 cp "$here"/plugin/lib/*.sh "$home/lib/"
+cp "$here"/plugin/templates/*.sh "$home/templates/"
 cp "$here/plugin/bin/dw" "$home/bin/dw"; chmod +x "$home/bin/dw"
 echo "Đã chép vào $home"
 
@@ -32,10 +33,13 @@ if [ "$with_settings" = true ]; then
 fi
 cat <<MSG
 
-Còn hai bước:
+Còn ba bước:
 1. Kiểm Docker trên máy này có cách ly được không:
      $home/bin/dw selftest
 2. Trong Claude Code, cài plugin rồi khởi động lại:
      /plugin marketplace add $here
      /plugin install dev-workflow@dev-workflow
+3. Trong mỗi repo muốn dùng, chạy ở terminal:
+     $home/bin/dw init
+   Gõ gọn thành "dw init": echo 'export PATH="$home/bin:\$PATH"' >> ~/.zshrc
 MSG

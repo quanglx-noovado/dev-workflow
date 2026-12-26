@@ -26,7 +26,13 @@ Khởi động lại Claude Code. Cập nhật: `git pull`, chạy lại `./inst
 
 ## Dùng
 
-**Mỗi repo, một lần:** gõ `/dev-workflow:setup`. Claude viết `check.sh.proposed`, bạn đọc rồi tự đổi tên thành `check.sh`.
+**Mỗi repo, một lần**, ở terminal:
+
+```bash
+cd <repo> && ~/.dev-workflow/bin/dw init
+```
+
+Nó tự nhận loại repo (Laravel, Go, Node), chọn hoặc build image, chạy thử, rồi hỏi bạn có bỏ qua test hỏng sẵn không. Tuỳ chọn: `--php 8.3` khi đoán sai phiên bản, `--db` khi repo Laravel tự tạo được mọi bảng. Loại repo khác thì gõ `/dev-workflow:setup` trong Claude Code.
 
 **Mỗi task:** gõ `/dev-workflow:task <mô tả>`. Việc nhỏ làm luôn. Việc đụng tiền, phân quyền, dữ liệu hay API giữa các service thì có spec chờ bạn duyệt.
 

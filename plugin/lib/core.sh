@@ -95,6 +95,10 @@ dw_track() { # session dir
   printf '%s\n%s\n' "$root" "${tree:-unknown}" >"$file"
 }
 
+# Dừng check đang chạy và chờ nó dọn container (dùng khi người dùng bấm Ctrl+C).
+DW_CHILD=""
+dw_stop_child() { [ -n "$DW_CHILD" ] || return 0; kill -TERM -- "-$DW_CHILD" 2>/dev/null; wait "$DW_CHILD" 2>/dev/null; DW_CHILD=""; }
+
 # Chạy check.sh của repo, có giới hạn giờ. Trả về 0 pass, 124 quá giờ, còn lại là fail. Log ở <state>/check.log.
 dw_run_check() { # root args...
   local root=$1 st pid waited=0 limit="${DW_TIMEOUT:-1200}" rc
@@ -102,18 +106,18 @@ dw_run_check() { # root args...
   st=$(dw_state "$root"); mkdir -p "$st"
   set -m
   (cd "$root" && DW_REPO_ROOT="$root" exec bash "$(dw_config "$root")/check.sh" "$@") >"$st/check.log" 2>&1 </dev/null &
-  pid=$!
+  pid=$!; DW_CHILD=$pid
   set +m
   while kill -0 "$pid" 2>/dev/null; do
     if [ "$waited" -ge "$limit" ]; then
       kill -TERM -- "-$pid" 2>/dev/null
-      wait "$pid" 2>/dev/null
+      wait "$pid" 2>/dev/null; DW_CHILD=""
       echo "dev-workflow: check chạy quá $limit giây nên bị dừng." >>"$st/check.log"
       return 124
     fi
     sleep 1; waited=$((waited + 1))
   done
-  wait "$pid"; rc=$?
+  wait "$pid"; rc=$?; DW_CHILD=""
   [ "$rc" -eq 124 ] && rc=1
   return "$rc"
 }

@@ -39,8 +39,9 @@ fi
 found=$(printf '%s' "$command" | perl "$here/find-test.pl")
 case $? in
   0) exit 0 ;;
-  1) block "lệnh này chạy test trực tiếp ($found), có thể xoá dữ liệu DB dùng chung.
+  1) [ "$found" = "dw init" ] && block "dw init quyết định check gồm gì và bỏ qua test nào, nên người dùng tự chạy ở terminal. Hãy nhờ họ."
+     block "lệnh này chạy test trực tiếp ($found), có thể xoá dữ liệu DB dùng chung.
 Hãy chạy 'dw check' để test trong môi trường cách ly. Chỉ chạy một test: 'dw check -- <tham số cho test runner>'.
-Repo chưa có check thì gợi ý người dùng gõ /dev-workflow:setup. Đừng tìm lệnh khác để lách." ;;
+Repo chưa có check thì nhờ người dùng chạy 'dw init' ở terminal. Đừng tìm lệnh khác để lách." ;;
   *) block "không phân tích được lệnh." ;;
 esac

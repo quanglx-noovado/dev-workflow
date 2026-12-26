@@ -5,6 +5,9 @@ description: Tạo check cách ly cho repo hiện tại để Claude tự kiểm
 
 # Setup một repo
 
+**Repo Laravel, Go hay Node: dừng ở đây**, bảo người dùng chạy `dw init` ở terminal (hoặc `~/.dev-workflow/bin/dw init`). Lệnh đó tự chọn image, chạy thử và chỉnh check. Bạn không chạy hộ được.
+Chỉ làm các bước dưới khi repo thuộc loại khác, `dw init` không xong, hoặc người dùng cần check đặc biệt (nhiều DB, bước kiểm riêng).
+
 Kết quả là hai file nằm **ngoài** repo, trong thư mục mà `dw path` in ra. Không thêm hay sửa file nào trong repo.
 
 1. **Kiểm máy.** Nếu `~/.dev-workflow/lib/isolated.sh` chưa có, bảo người dùng chạy `./install.sh` trong repo dev-workflow rồi dừng.
