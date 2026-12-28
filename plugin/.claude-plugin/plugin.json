@@ -1,6 +1,6 @@
 {
   "name": "dev-workflow",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Isolated checks before Claude stops, and no test ever touches a shared database",
   "author": {
     "name": "pocadi"

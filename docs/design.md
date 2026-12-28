@@ -30,7 +30,7 @@ The third one is the reason this project exists. A project's `.env` pointed at a
 
 **The user owns the definition of "passing".** Claude can propose changes to `check.sh` and `known-failing.txt` but not make them, and it cannot run `dw init`. Otherwise it could reach a pass by weakening the check.
 
-**Add a rule only after a real mistake.** `test-guard` is the only list of blocked commands, because that mistake really happened. It is a guard against accidents; the isolation is what protects the data.
+**Add a rule only after a real mistake.** `test-guard` is the only list of blocked commands, because those mistakes really happened: tests truncated a shared database, and `passport:install` ran migrations on it. It is a guard against accidents; the isolation is what protects the data.
 
 ## Rules
 
@@ -39,7 +39,7 @@ If two rules conflict, safety wins.
 ### Safety
 
 1. A test run by the check can never connect to a database outside the one the check created, if any.
-2. Claude does not read `.env` and does not run tests except through `dw check`, including through `docker exec`.
+2. Claude does not read `.env`, does not run tests except through `dw check`, and does not run artisan commands that change a database (`migrate`, `db:seed`, `db:wipe`, `passport:install`, `passport:client`). This includes running them through `docker exec`.
 3. Claude does not push, merge or deploy on its own.
 4. Claude does not change the check or the list of skipped tests.
 5. If the isolated environment cannot be set up, the check fails and no test runs.

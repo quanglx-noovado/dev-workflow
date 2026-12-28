@@ -1,5 +1,5 @@
 #!/usr/bin/env perl
-# Reads a shell command from stdin. If it runs tests or wipes a DB, prints what was found and exits 1; otherwise exits 0.
+# Reads a shell command from stdin. If it runs tests or changes a DB through artisan, prints what was found and exits 1; otherwise exits 0.
 # Parses shell syntax instead of searching text, so a commit message or a grep that mentions "phpunit" does not count.
 use strict;
 use warnings;
@@ -244,7 +244,10 @@ sub check {
 sub artisan {
     for my $a (@_) {
         next if $a =~ /^-/;
-        return $a =~ /^(?:test|dusk|pest|db:wipe|migrate:(?:fresh|refresh|reset))$/ ? "artisan $a" : undef;
+        return "artisan $a" if $a =~ /^(?:test|dusk|pest)$/;
+        # passport:install runs migrate by itself. migrate:status only reads.
+        return "db: artisan $a" if $a =~ /^(?:migrate(?!:status$)(?::[\w-]+)?|db:(?:wipe|seed)|passport:(?:install|client))$/;
+        return undef;
     }
     return undef;
 }

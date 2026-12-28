@@ -82,7 +82,7 @@ In the folder printed by `dw path`:
 | `plugin/lib/core.sh` | Detects code changes, runs the check with a time limit |
 | `plugin/lib/isolated.sh` | Isolated network, code snapshot, throwaway DB, running commands in containers |
 | `plugin/lib/selftest.sh` | Verifies the isolation on your machine |
-| `plugin/hooks/test-guard.sh`, `find-test.pl` | Stops Claude from running tests directly (also through `docker compose exec`), `migrate:fresh`, `db:wipe` and `dw init`, and from editing the two files above |
+| `plugin/hooks/test-guard.sh`, `find-test.pl` | Stops Claude from running tests directly (also through `docker compose exec`), artisan commands that change a DB (`migrate`, `db:seed`, `db:wipe`, `passport:install`, `passport:client`; `migrate:status` is allowed) and `dw init`, and from editing the two files above |
 | `plugin/hooks/check-on-stop.sh` | Runs the check when Claude is about to stop |
 | `plugin/skills/` | `task`: process by type and risk. `setup`: repos that `dw init` cannot handle |
 | `plugin/templates/` | Check templates |

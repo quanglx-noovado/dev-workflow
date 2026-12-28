@@ -69,3 +69,17 @@ allow	make build
 block	dw init
 block	cd api && ~/.dev-workflow/bin/dw init --yes
 allow	git commit -m "run dw init"
+block	php artisan migrate
+block	php artisan migrate --force
+block	php artisan migrate:rollback --step=1
+block	php artisan --env=local db:seed
+block	php artisan passport:install
+block	php artisan passport:client --personal
+block	docker exec app php artisan migrate
+block	docker compose exec -T app sh -c 'php artisan passport:install'
+block	sail artisan migrate
+allow	docker exec app php artisan migrate:status
+allow	php artisan make:migration add_code_to_leads
+allow	git commit -m "docs: when to run php artisan migrate"
+allow	php artisan passport:keys
+allow	php artisan db:show

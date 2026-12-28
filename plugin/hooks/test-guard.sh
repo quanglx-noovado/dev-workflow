@@ -40,6 +40,8 @@ found=$(printf '%s' "$command" | perl "$here/find-test.pl")
 case $? in
   0) exit 0 ;;
   1) [ "$found" = "dw init" ] && block "dw init decides what the check covers and which tests are skipped, so the user runs it in a terminal. Ask them to."
+     case "$found" in "db: "*) block "this command changes the schema or data of whatever DB the app is connected to (${found#db: }), which may be a shared one.
+Ask the user to run it in a terminal, and say which DB it should run on. Do not look for another command to get around this." ;; esac
      block "this command runs tests directly ($found) and could wipe a shared DB.
 Run 'dw check' to test in isolation. For a single test: 'dw check -- <test runner args>'.
 If the repo has no check, ask the user to run 'dw init' in a terminal. Do not look for another command to get around this." ;;
